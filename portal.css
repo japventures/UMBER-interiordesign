@@ -284,3 +284,10 @@ dialog.up-dialog{height:fit-content;min-height:0;box-sizing:border-box;margin:au
 @media(max-width:750px){.umber-portal-page .up-purchase-workspace .up-budget-context{margin:0;flex-basis:100%}.umber-portal-page .up-sidebar{padding:12px 18px}.umber-portal-page .up-sidebar>.eyebrow{margin-bottom:6px}.umber-portal-page .up-project-label{margin-top:6px!important}.umber-portal-page .up-project-label select{margin-top:4px}.umber-portal-page .up-sidebar-footer{margin-top:8px;padding-top:8px;gap:10px}.umber-portal-page .up-sidebar nav{padding-bottom:6px}.umber-portal-page .up-topline{margin-bottom:12px}}
 .umber-portal-page .up-purchase-search label{margin:0}
 .umber-portal-page .up-purchase-search input,.umber-portal-page .up-purchase-search select{margin:0}
+/* Private-file readiness is compact and carries no provider credentials. */
+.umber-portal-page .up-file-service{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:14px 16px;margin-bottom:16px}
+.umber-portal-page main .up-file-service h2{font-size:1rem;margin:0;line-height:1.4}
+.umber-portal-page .up-file-service p{font-size:.875rem;line-height:1.5;margin:0;max-width:680px}
+.umber-portal-page .up-file-service [role=status]{flex-basis:100%;border-top:1px solid #dfd8cf;padding-top:8px;overflow-wrap:anywhere}
+.umber-portal-page .up-file-service button{font-size:.875rem;min-height:40px;margin-left:auto}
+@media(max-width:750px){.umber-portal-page .up-file-service{align-items:stretch}.umber-portal-page .up-file-service button{margin:0;min-height:44px;width:100%}}

@@ -49,8 +49,43 @@ window.UMBERPortalService=(()=>{
  async function password(password){return unwrap(await (await client()).auth.updateUser({password}));}
  async function saveProject(row){return unwrap(await (await client()).from('portal_projects').insert(row).select().single());}
  const QA_UPLOAD_PROJECT='e2e00000-0000-4000-8000-000000000001';
- const guidedUploadEnabled=projectId=>config().guidedUploadEnabled===true&&projectId===QA_UPLOAD_PROJECT&&Array.isArray(config().guidedUploadProjectIds)&&config().guidedUploadProjectIds.includes(QA_UPLOAD_PROJECT);
- async function uploadEntry(entryId,file,projectId){if(!guidedUploadEnabled(projectId))throw Error('UPLOAD_NOT_INSTALLED');const c=await client(),form=new FormData();form.set('action','upload');form.set('entry_id',entryId);form.set('file',file);const result=await c.functions.invoke('portal-drive',{body:form});if(result.error){if(result.error.context?.status===400)throw Error('UPLOAD_NOT_INSTALLED');throw result.error;}return result.data;}
+ const projectIdValid=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+ const projectUploadEnabled=projectId=>projectIdValid(projectId)&&projectId!==QA_UPLOAD_PROJECT&&config().projectUploadEnabled===true&&Array.isArray(config().projectUploadProjectIds)&&config().projectUploadProjectIds.includes(projectId);
+ const guidedUploadEnabled=projectId=>projectUploadEnabled(projectId)||(config().guidedUploadEnabled===true&&projectId===QA_UPLOAD_PROJECT&&Array.isArray(config().guidedUploadProjectIds)&&config().guidedUploadProjectIds.includes(QA_UPLOAD_PROJECT));
+ const uploadCodes=new Set(['UPLOAD_DISABLED','PROJECT_NOT_ENABLED','DRIVE_NOT_CONNECTED','DRIVE_ROOT_UNAVAILABLE','READY']);
+ const uploadTypes=new Set(['application/pdf','image/png','image/jpeg','image/webp','model/gltf-binary','application/zip']);
+ function checkedUploadStatus(data){
+  const keys=['enabled','project_allowed','drive_ready','root_ready','ready'];
+  if(!data||keys.some(key=>typeof data[key]!=='boolean')||!uploadCodes.has(data.code)||!Number.isInteger(data.max_bytes)||data.max_bytes<1||data.max_bytes>25*1024*1024||!Array.isArray(data.accepted_types)||!data.accepted_types.length||data.accepted_types.some(type=>!uploadTypes.has(type)))throw Error('INVALID_UPLOAD_STATUS');
+  if(data.ready!== (data.enabled&&data.project_allowed&&data.drive_ready&&data.root_ready)||data.ready!==(data.code==='READY'))throw Error('INVALID_UPLOAD_STATUS');
+  return {enabled:data.enabled,project_allowed:data.project_allowed,drive_ready:data.drive_ready,root_ready:data.root_ready,ready:data.ready,code:data.code,max_bytes:data.max_bytes,accepted_types:[...data.accepted_types]};
+ }
+ async function uploadFailure(result,uncertain=false){
+  const status=result?.error?.context?.status;
+  if(status===401)return Error('NOT_AUTHENTICATED');
+  if(status===403)return Error('FORBIDDEN');
+  let code=result?.data?.error;
+  try{const response=result?.error?.context;if(response&&typeof response.clone==='function')code=(await response.clone().json())?.error;}catch{}
+  if(uploadCodes.has(code)&&code!=='READY')return Error(code);
+  if(status===413||code==='UPLOAD_TOO_LARGE')return Error('INVALID_UPLOAD');
+  if(status===415)return Error('INVALID_UPLOAD');
+  if(status===409)return Error('UPLOAD_DRAFT_CHANGED');
+  return Error(uncertain?'UPLOAD_UNCERTAIN':'UPLOAD_CHECK_FAILED');
+ }
+ async function uploadStatus(projectId){
+  if(!projectIdValid(projectId))throw Error('INVALID_PROJECT');
+  const c=await client();let result;try{result=await c.functions.invoke('portal-drive',{body:{action:'upload_status',project_id:projectId}});}catch{throw Error('UPLOAD_CHECK_FAILED');}
+  if(result.error)throw await uploadFailure(result);return checkedUploadStatus(result.data);
+ }
+ async function uploadEntry(entryId,file,projectId){
+  if(!guidedUploadEnabled(projectId))throw Error('UPLOAD_NOT_INSTALLED');
+  if(!projectIdValid(entryId)||!file||typeof file.size!=='number'||!file.size||file.size>25*1024*1024)throw Error('INVALID_UPLOAD');
+  const status=await uploadStatus(projectId);if(!status.ready)throw Error(status.code);
+  const c=await client(),form=new FormData();form.set('action','upload');form.set('entry_id',entryId);form.set('file',file);
+  let result;try{result=await c.functions.invoke('portal-drive',{body:form});}catch{throw Error('UPLOAD_UNCERTAIN');}
+  if(result.error)throw await uploadFailure(result,true);
+  if(result.data?.ok!==true||result.data?.entry_id!==entryId||typeof result.data?.file_name!=='string')throw Error('UPLOAD_UNCERTAIN');return {ok:true,entry_id:entryId,file_name:result.data.file_name};
+ }
  async function saveEntry(row){const c=await client();return unwrap(await (row.id?c.from('portal_entries').update(row).eq('id',row.id):c.from('portal_entries').insert(row)).select().single());}
  async function comment(row){return unwrap(await (await client()).from('portal_comments').insert(row).select().single());}
  async function decide(row){return unwrap(await (await client()).from('portal_decisions').upsert(row,{onConflict:'entry_id,user_id'}).select().single());}
@@ -61,7 +96,7 @@ window.UMBERPortalService=(()=>{
   return data;
  }
  async function admin(body){return unwrap(await (await client()).functions.invoke('portal-admin',{body}));}
- return {guidedUploadEnabled,scopeProjectData,configured,client,live,projects,projectData,signIn,signOut,passwordFlow,clearPasswordFlow,mfaStatus,mfaEnroll,mfaVerify,reset,password,saveProject,saveEntry,uploadEntry,comment,decide,downloadEntry,admin,safeUrl,driveUrl,fileUrl};
+ return {guidedUploadEnabled,projectUploadEnabled,uploadStatus,checkedUploadStatus,scopeProjectData,configured,client,live,projects,projectData,signIn,signOut,passwordFlow,clearPasswordFlow,mfaStatus,mfaEnroll,mfaVerify,reset,password,saveProject,saveEntry,uploadEntry,comment,decide,downloadEntry,admin,safeUrl,driveUrl,fileUrl};
 })();
 
 
