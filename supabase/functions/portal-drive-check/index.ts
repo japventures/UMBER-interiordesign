@@ -1,3 +1,10 @@
+// Match the exact origin policy already used by portal-drive and portal-drive-oauth.
+function portalOrigins(env){
+ const raw=env('PORTAL_ALLOWED_ORIGINS');
+ const entries=(raw===undefined||raw===null||raw===''?'https://japventures.github.io,https://umberinteriordesign.com,https://www.umberinteriordesign.com':raw).split(',').map(s=>s.trim());
+ const known=new Set(['https://japventures.github.io','https://umberinteriordesign.com','https://www.umberinteriordesign.com']);
+ return new Set(entries.filter(value=>known.has(value)));
+}
 function verifiedMfa(token,user){
  // Call only after Supabase auth.getUser(token) validates this same JWT.
  try{const part=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');const claims=JSON.parse(atob(part));return claims.sub===user.id&&claims.aal==='aal2';}catch{return false;}
@@ -5,10 +12,13 @@ function verifiedMfa(token,user){
 import { createClient } from 'npm:@supabase/supabase-js@2.102.1';
 
 Deno.serve(async (req) => {
+  const origins=portalOrigins(name=>Deno.env.get(name));
+  const requestedOrigin=req.headers.get('origin');
+  const origin=requestedOrigin&&origins.has(requestedOrigin)?requestedOrigin:'';
   const headers = {
     'Content-Type': 'application/json',
     'Cache-Control': 'no-store',
-    'Access-Control-Allow-Origin': 'https://japventures.github.io',
+    'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Vary': 'Origin',
@@ -16,7 +26,7 @@ Deno.serve(async (req) => {
   const reply = (status, data) =>
     new Response(JSON.stringify(data), { status, headers });
 
-  if (req.headers.get('origin') && req.headers.get('origin') !== 'https://japventures.github.io') return reply(403, { error: 'Origin not allowed' });
+  if (requestedOrigin && !origins.has(requestedOrigin)) return reply(403, { error: 'Origin not allowed' });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (req.method !== 'POST') return reply(405, { error: 'Use POST' });
   try {
