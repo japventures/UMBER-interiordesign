@@ -242,3 +242,45 @@ dialog.up-dialog{height:fit-content;min-height:0;box-sizing:border-box;margin:au
 .up-client-preview-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:14px}
 .up-client-preview-toolbar select{min-height:36px;max-width:100%;padding:6px 10px;font:inherit;color:inherit;border:1px solid #ab9781;background:#fffdf9}
 @media(max-width:650px){.up-client-preview-toolbar{align-items:stretch}.up-client-preview-toolbar>span:first-child{flex-basis:100%}.up-client-preview-toolbar button,.up-client-preview-toolbar select{min-height:44px}}
+
+/* Readable controls and reliable focus without restoring oversized card spacing. */
+.up-sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}
+.umber-portal-page .up-sidebar nav button{font-size:.875rem}
+.umber-portal-page .up-main .up-body,.umber-portal-page .up-main .up-project-intro,.umber-portal-page .up-main .up-message p{font-size:1rem;line-height:1.5;overflow-wrap:anywhere}
+.umber-portal-page .up-card label,.umber-portal-page .up-dialog label,.umber-portal-page .up-toolbar label{font-size:.875rem;line-height:1.4}
+.umber-portal-page .up-card input:not([type=hidden]),.umber-portal-page .up-card select,.umber-portal-page .up-card textarea,.umber-portal-page .up-dialog input:not([type=hidden]),.umber-portal-page .up-dialog select,.umber-portal-page .up-dialog textarea,.umber-portal-page .up-toolbar select{font-size:1rem}
+.umber-portal-page .up-doc-toolbar input,.umber-portal-page .up-doc-toolbar select{font-size:1rem!important}
+.umber-portal-page .up-sheet-grid{font-size:.875rem;line-height:1.35}
+.umber-portal-page .up-sheet-grid .up-sheet-item-button{font-size:.875rem;line-height:1.35}
+.umber-portal-page .up-sheet-grid thead th,.umber-portal-page .up-sheet-grid .up-sheet-currency,.umber-portal-page .up-sheet-grid .up-tag,.umber-portal-page .up-sheet-grid [data-up-approval],.umber-portal-page .up-sheet-grid .up-sheet-actions button,.umber-portal-page .up-sheet-grid .up-sheet-product-link{font-size:.75rem;line-height:1.35}
+.umber-portal-page .up-sheet-grid .up-sheet-actions button{height:auto;min-height:30px}
+.umber-portal-page .up-doc-meta,.umber-portal-page .up-pending-list small{font-size:.75rem;line-height:1.5}
+.umber-portal-page .up-pending-list strong,.umber-portal-page .up-doc-actions .up-file,.umber-portal-page .up-doc-actions .up-text-button,.umber-portal-page .up-doc-options summary{font-size:.875rem}
+.umber-portal-page .up-card input[type=checkbox],.umber-portal-page .up-dialog input[type=checkbox],.umber-portal-page .up-card input[type=radio],.umber-portal-page .up-dialog input[type=radio]{display:inline-block;width:18px;height:18px;min-height:0;padding:0;margin:0 8px 0 0;vertical-align:middle;accent-color:#605e4d}
+.umber-portal-page .up-main a:focus-visible,.umber-portal-page .up-sidebar a:focus-visible,.umber-portal-page select:focus-visible,.umber-portal-page summary:focus-visible,.up-dialog :is(a,select,summary):focus-visible{outline:2px solid #66513c;outline-offset:3px}
+.umber-portal-page .up-sheet-grid :is(button,a):focus-visible{outline:2px solid #66513c;outline-offset:-2px}
+.umber-portal-page .up-card :is(h2,h3),.umber-portal-page .up-stage-title,.umber-portal-page .up-row>*,.umber-portal-page .up-form-grid>label{min-width:0;overflow-wrap:anywhere}
+.umber-portal-page .up-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.umber-portal-page .up-sheet-detail-content dl{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+.umber-portal-page .up-dialog{overscroll-behavior:contain;scrollbar-gutter:stable}
+@media(max-width:750px){.umber-portal-page .up-form-grid{grid-template-columns:1fr}.umber-portal-page .up-auth-card input{font-size:1rem}.umber-portal-page .up-dialog .up-row{flex-wrap:wrap}.umber-portal-page .up-purchase-workspace .up-purchase-toolbar>label{flex-wrap:wrap;min-width:0}.umber-portal-page .up-purchase-workspace .up-purchase-toolbar select{max-width:100%}}
+@media(pointer:coarse){.umber-portal-page .up-main button,.umber-portal-page .up-sidebar button,.umber-portal-page .up-auth-card button,.umber-portal-page .up-dialog button,.umber-portal-page .up-main summary,.umber-portal-page .up-auth-card summary,.umber-portal-page .up-dialog summary,.umber-portal-page .up-main .up-file,.umber-portal-page .up-main .up-text-button,.umber-portal-page .up-main .up-sheet-product-link,.umber-portal-page .up-main select{min-height:44px;height:auto}.umber-portal-page .up-sheet-photo button{width:44px}.umber-portal-page .up-sheet-grid .up-sheet-product-link{display:inline-flex;align-items:center}.umber-portal-page .up-main .up-sheet-grid .up-sheet-actions{min-height:44px}.umber-portal-page .up-sheet-grid{min-width:1320px}}
+.umber-portal-page .up-sheet-grid thead th:last-child{width:210px}
+@media(pointer:coarse){.umber-portal-page .up-sheet-grid thead th:first-child,.umber-portal-page .up-sheet-grid thead th:nth-child(5){width:64px}.umber-portal-page .up-sheet-grid .up-sheet-product-link{min-width:44px}}
+/* Keep a long furniture schedule searchable without changing its project totals. */
+.umber-portal-page .up-purchase-search{align-items:end;justify-content:flex-start;gap:10px 18px;margin:0 0 12px}
+.umber-portal-page .up-purchase-search label{display:flex;flex-direction:column;gap:5px}
+.umber-portal-page .up-purchase-search label:first-child{flex:1;min-width:180px;max-width:420px}
+.umber-portal-page .up-purchase-search input{width:100%;font:inherit;font-size:1rem;color:inherit;border:1px solid #ab9781;background:#fffdf9;padding:8px 10px;min-height:40px}
+.umber-portal-page .up-purchase-search p{font-size:.875rem;margin:0 0 6px;line-height:1.4}
+@media(max-width:750px){.umber-portal-page .up-purchase-search{align-items:stretch;flex-direction:column}.umber-portal-page .up-purchase-search label:first-child{max-width:none;min-width:0}.umber-portal-page .up-purchase-search input{min-height:44px}}
+/* Isolate compact portal disclosures from the public FAQ's spacious details style. */
+.umber-portal-page .up-purchase-workspace .up-budget-context{margin:0 0 0 auto;padding:0;border:0;font-size:.875rem}
+.umber-portal-page .up-purchase-workspace .up-budget-context>summary{font-size:.875rem;line-height:1.4;padding:7px 28px 7px 0;min-height:34px}
+.umber-portal-page .up-purchase-workspace .up-budget-context>summary::after{top:7px;right:4px}
+.umber-portal-page .up-purchase-workspace .up-budget-context p{font-size:.875rem;margin:4px 0;line-height:1.45}
+.umber-portal-page main .up-purchase-workspace .up-budget-summary h2{font-size:.875rem!important;line-height:1.4;margin:0}
+.umber-portal-page .up-purchase-workspace .up-budget-groups h3,.umber-portal-page .up-purchase-workspace .up-budget-groups small{font-size:.75rem;line-height:1.4}
+@media(max-width:750px){.umber-portal-page .up-purchase-workspace .up-budget-context{margin:0;flex-basis:100%}.umber-portal-page .up-sidebar{padding:12px 18px}.umber-portal-page .up-sidebar>.eyebrow{margin-bottom:6px}.umber-portal-page .up-project-label{margin-top:6px!important}.umber-portal-page .up-project-label select{margin-top:4px}.umber-portal-page .up-sidebar-footer{margin-top:8px;padding-top:8px;gap:10px}.umber-portal-page .up-sidebar nav{padding-bottom:6px}.umber-portal-page .up-topline{margin-bottom:12px}}
+.umber-portal-page .up-purchase-search label{margin:0}
+.umber-portal-page .up-purchase-search input,.umber-portal-page .up-purchase-search select{margin:0}

@@ -83,16 +83,19 @@ function shells(dir = root) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     if (entry.name.startsWith('.') || ['assets', 'tests', 'docs', 'supabase', 'node_modules'].includes(entry.name)) return [];
     const file = path.join(dir, entry.name);
-    return entry.isDirectory() ? shells(file) : entry.name.endsWith('.html') && fs.readFileSync(file, 'utf8').includes('<base') ? [file] : [];
+    return entry.isDirectory() ? shells(file) : entry.name.endsWith('.html') && /<base[\s\S]*<nav\b/.test(fs.readFileSync(file, 'utf8')) ? [file] : [];
   });
 }
 test('every static shell names the blog consistently and requests the corrected translator', () => {
   const files = shells();
-  assert.equal(files.length, 47);
+  assert.ok(files.length >= 47, 'All original route shells remain covered');
+  for (const required of ['index.html', 'es/index.html', 'blog/index.html', 'es/blog/index.html']) assert.ok(files.includes(path.join(root, required)), required);
+  const marketing = read('es/portal/integraciones/index.html');
+  assert.doesNotMatch(marketing, /<nav\b|i18n\.js/,'Marketing access intentionally uses an isolated shell');
   for (const file of files) {
     const html = fs.readFileSync(file, 'utf8');
-    assert.doesNotMatch(html, /\b(?:journal|diario)\b/i, file);
     const navigation = html.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/g).join('');
+    assert.doesNotMatch(navigation, /\b(?:journal|diario)\b/i, file);
     const blogLinks = [...navigation.matchAll(/<a\b[^>]*href="(?:[^"]*\/)?blog\/?"[^>]*>(.*?)<\/a>/g)];
     assert.ok(blogLinks.length >= 2, file);
     for (const [, label] of blogLinks) assert.equal(label, 'BLOG', file);

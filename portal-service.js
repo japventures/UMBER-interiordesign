@@ -17,7 +17,19 @@ window.UMBERPortalService=(()=>{
  function scopeProjectData(id,result){for(const name of ['entries','comments','decisions','members']){if(!Array.isArray(result[name])||result[name].some(row=>row.project_id!==id))throw Error('PROJECT_SCOPE_MISMATCH');}const ids=new Set(result.entries.map(row=>row.id));if(result.comments.some(row=>row.entry_id&&!ids.has(row.entry_id))||result.decisions.some(row=>!ids.has(row.entry_id)))throw Error('PROJECT_SCOPE_MISMATCH');return result;}
  async function projectData(id){const c=await client();const results=await Promise.all([c.from('portal_entries').select('*').eq('project_id',id).order('position').order('created_at'),c.from('portal_comments').select('*').eq('project_id',id).order('created_at'),c.from('portal_decisions').select('*').eq('project_id',id),c.from('portal_members').select('project_id,user_id,role').eq('project_id',id)]);return scopeProjectData(id,{entries:unwrap(results[0]),comments:unwrap(results[1]),decisions:unwrap(results[2]),members:unwrap(results[3])});}
  async function signIn(email,password){return unwrap(await (await client()).auth.signInWithPassword({email,password}));}
- async function signOut(authClient=null){const c=authClient||await client();let remoteError=null;try{const r=await c.auth.signOut();remoteError=r.error||null;}catch(e){remoteError=e;}try{await c.auth.stopAutoRefresh();for(const storage of [window.localStorage,window.sessionStorage])for(const suffix of ['','-code-verifier','-user'])storage?.removeItem('umber-portal-session'+suffix);}finally{clientPromise=null;}return {localOnly:!!remoteError};}
+ async function signOut(authClient=null){
+  let c=authClient,remoteError=null,localCleanupFailed=false;
+  try{c=c||await client();const r=await c.auth.signOut();remoteError=r.error||null;}catch(e){remoteError=e;}
+  // Browser privacy settings can throw on a storage getter or one removeItem.
+  // Attempt every key/store even when refresh shutdown or another removal fails.
+  try{if(c)await c.auth.stopAutoRefresh();}catch{localCleanupFailed=true;}
+  for(const name of ['localStorage','sessionStorage']){
+   let storage;try{storage=window[name];}catch{localCleanupFailed=true;continue;}
+   for(const suffix of ['','-code-verifier','-user'])try{storage?.removeItem('umber-portal-session'+suffix);}catch{localCleanupFailed=true;}
+  }
+  clientPromise=null;authFlow=null;
+  return {localOnly:!!remoteError,localCleanupFailed};
+ }
  async function mfaStatus(){
   const c=await client();const factors=unwrap(await c.auth.mfa.listFactors());
   return (factors.totp||[]).filter(f=>f.status==='verified').map(f=>({id:f.id,name:f.friendly_name||'UMBER Portal'}));

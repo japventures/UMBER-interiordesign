@@ -1,19 +1,19 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8'),src=read('app.js');
 function carousel(reduced=false){
- const events={},jobs=new Map(),slides=Array.from({length:3},()=>({active:false,attrs:{},classList:{toggle(n,v){this.owner.active=v}},setAttribute(n,v){this.attrs[n]=v}}));
+ const events={},jobs=new Map(),slides=Array.from({length:3},()=>({active:false,complete:true,naturalWidth:1200,attrs:{},classList:{toggle(n,v){this.owner.active=v}},setAttribute(n,v){this.attrs[n]=v}}));
  for(const s of slides)s.classList.owner=s;
  const hero={querySelectorAll:()=>slides,addEventListener:(n,f)=>events[n]=f,contains:()=>false},document={hidden:false,querySelectorAll:()=>[hero]};
  const context=vm.createContext({document,matchMedia:()=>({matches:reduced}),setInterval(fn,ms){assert.equal(ms,5000);jobs.set(1,fn);return 1},clearInterval(id){jobs.delete(id)}});
  const a=src.indexOf('function initHeroCarousel()'),b=src.indexOf('let heroTimer;',a);
  vm.runInContext('let heroTimer;'+src.slice(a,b)+';initHeroCarousel()',context);return {events,jobs,slides,document};
 }
-test('automatic hero changes image, hides inactive photos from readers, keeps rotating under the mouse and pauses on keyboard focus',()=>{
+test('automatic hero changes image, hides inactive photos from readers, keeps rotating under the mouse and pauses on keyboard focus',async()=>{
  const f=carousel();assert.equal(f.jobs.size,1);assert.equal(f.slides[0].attrs['aria-hidden'],'false');
- f.jobs.get(1)();assert.equal(f.slides[1].active,true);assert.equal(f.slides[0].attrs['aria-hidden'],'true');
+ await f.jobs.get(1)();assert.equal(f.slides[1].active,true);assert.equal(f.slides[0].attrs['aria-hidden'],'true');
  assert.equal(f.events.mouseenter,undefined);assert.equal(f.events.mouseleave,undefined);
  f.events.focusin();assert.equal(f.jobs.size,0);f.events.focusout({relatedTarget:null});assert.equal(f.jobs.size,1);
- const active=f.slides.findIndex(s=>s.active);f.document.hidden=true;f.jobs.get(1)();assert.equal(f.slides.findIndex(s=>s.active),active);
+ const active=f.slides.findIndex(s=>s.active);f.document.hidden=true;await f.jobs.get(1)();assert.equal(f.slides.findIndex(s=>s.active),active);
 });
 test('reduced-motion preference keeps the hero still',()=>{assert.equal(carousel(true).jobs.size,0)});
 for(const es of [false,true])test(`${es?'ES':'EN'}: hierarchy, quote CTA, photo strip and services match latest review`,()=>{

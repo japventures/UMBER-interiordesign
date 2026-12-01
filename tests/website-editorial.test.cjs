@@ -16,7 +16,7 @@ const line = prefix => {
 for (const language of ['en', 'es']) {
   const spanish = language === 'es';
   const prefix = spanish ? 'es/' : '';
-  const title = spanish ? 'Un legado de diseño y visión.' : 'A Legacy of Design and Vision.';
+  const title = spanish ? 'Espacios que se sientan tuyos.' : 'Spaces that feel like you.';
   const philosophy = spanish ? 'Nuestra filosofía: diseño a la medida de una vida auténtica' : 'Our Philosophy: Tailored for Authentic Living';
   const commitment = spanish ? 'Nuestro compromiso: excelencia y transparencia' : 'Our Commitment: Excellence and Transparency';
 
@@ -52,7 +52,8 @@ for (const language of ['en', 'es']) {
       assert.equal((main.match(/<h2>/g) || []).length, 4);
       assert.ok(main.includes('mailto:info@umberinteriordesign.com'));
       assert.ok(main.includes(spanish ? '>Ver proyectos</a>' : '>View projects</a>'));
-      assert.equal(main.includes(spanish ? 'A Legacy of Design and Vision.' : 'Un legado de diseño y visión.'), false);
+      assert.equal(main.includes('A Legacy of Design and Vision.'), false);
+      assert.equal(main.includes('Un legado de diseño y visión.'), false);
     }
   });
 }
