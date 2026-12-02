@@ -13,9 +13,52 @@ window.UMBERPortalService=(()=>{
  const driveUrl=value=>{const u=safeUrl(value);if(!u)return null;return ['drive.google.com','docs.google.com'].includes(new URL(u).hostname)?u:null;};
  const fileUrl=e=>driveUrl(e.data?.drive_url)||safeUrl(e.data?.external_url);
  async function live(){const c=await client();const auth=await c.auth.getUser();if(auth.error?.name==='AuthSessionMissingError'||auth.error?.status===401)return null;const {user}=unwrap(auth);if(!user)return null;const assurance=unwrap(await c.auth.mfa.getAuthenticatorAssuranceLevel());if(assurance.currentLevel!=='aal2')return {user,staff:false,mfaRequired:true};const staffRows=unwrap(await c.from('portal_staff').select('user_id').eq('user_id',user.id));return {user,staff:staffRows.length>0};}
- async function projects(){return unwrap(await (await client()).from('portal_projects').select('*').order('created_at',{ascending:false}));}
+ const PAGE_SIZE=250,MAX_COLLECTION_ROWS=20000,MAX_COLLECTION_PAGES=200;
+ const dataIncomplete=()=>Object.assign(Error('DATA_INCOMPLETE'),{code:'DATA_INCOMPLETE'});
+ function checkAbort(signal){if(signal?.aborted)throw Object.assign(Error('REQUEST_ABORTED'),{name:'AbortError',code:'ABORT_ERR'});}
+ async function collectRows(c,table,{fields='*',projectId,orders,key,signal}){
+  const rows=[],seen=new Set();let expectedCount=null,offset=0;
+  for(let page=0;page<MAX_COLLECTION_PAGES;page++){
+   checkAbort(signal);
+   let query=c.from(table).select(fields,{count:'exact'});
+   if(projectId!==undefined)query=query.eq('project_id',projectId);
+   for(const [column,ascending=true] of orders)query=query.order(column,{ascending});
+   query=query.range(offset,offset+PAGE_SIZE-1);
+   if(signal)query=query.abortSignal(signal);
+   const result=await query;checkAbort(signal);
+   const batch=unwrap(result),count=result.count;
+   if(!Array.isArray(batch)||!Number.isSafeInteger(count)||count<0||count>MAX_COLLECTION_ROWS||batch.length>PAGE_SIZE)throw dataIncomplete();
+   if(expectedCount===null)expectedCount=count;
+   if(count!==expectedCount||rows.length+batch.length>expectedCount)throw dataIncomplete();
+   for(const row of batch){
+    const identity=key(row);
+    if(typeof identity!=='string'||!identity||seen.has(identity))throw dataIncomplete();
+    seen.add(identity);rows.push(row);
+   }
+   if(rows.length===expectedCount)return rows;
+   if(!batch.length)throw dataIncomplete();
+   // A server can cap the response below the requested page size.
+   offset+=batch.length;
+  }
+  throw dataIncomplete();
+ }
+ async function projects({signal}={}){
+  checkAbort(signal);const c=await client();checkAbort(signal);
+  return collectRows(c,'portal_projects',{orders:[['created_at',false],['id']],key:row=>row?.id,signal});
+ }
  function scopeProjectData(id,result){for(const name of ['entries','comments','decisions','members']){if(!Array.isArray(result[name])||result[name].some(row=>row.project_id!==id))throw Error('PROJECT_SCOPE_MISMATCH');}const ids=new Set(result.entries.map(row=>row.id));if(result.comments.some(row=>row.entry_id&&!ids.has(row.entry_id))||result.decisions.some(row=>!ids.has(row.entry_id)))throw Error('PROJECT_SCOPE_MISMATCH');return result;}
- async function projectData(id){const c=await client();const results=await Promise.all([c.from('portal_entries').select('*').eq('project_id',id).order('position').order('created_at'),c.from('portal_comments').select('*').eq('project_id',id).order('created_at'),c.from('portal_decisions').select('*').eq('project_id',id),c.from('portal_members').select('project_id,user_id,role').eq('project_id',id)]);return scopeProjectData(id,{entries:unwrap(results[0]),comments:unwrap(results[1]),decisions:unwrap(results[2]),members:unwrap(results[3])});}
+ async function projectData(id,{signal}={}){
+  checkAbort(signal);const c=await client();checkAbort(signal);
+  const results=await Promise.all([
+   collectRows(c,'portal_entries',{projectId:id,orders:[['position'],['created_at'],['id']],key:row=>row?.id,signal}),
+   collectRows(c,'portal_comments',{projectId:id,orders:[['created_at'],['id']],key:row=>row?.id,signal}),
+   // Decisions use their composite key; the deployed table has no id/created_at.
+   collectRows(c,'portal_decisions',{projectId:id,orders:[['updated_at'],['entry_id'],['user_id']],key:row=>typeof row?.entry_id==='string'&&typeof row?.user_id==='string'?row.entry_id+':'+row.user_id:null,signal}),
+   collectRows(c,'portal_members',{fields:'project_id,user_id,role',projectId:id,orders:[['user_id']],key:row=>row?.user_id,signal})
+  ]);
+  checkAbort(signal);
+  return scopeProjectData(id,{entries:results[0],comments:results[1],decisions:results[2],members:results[3]});
+ }
  async function signIn(email,password){return unwrap(await (await client()).auth.signInWithPassword({email,password}));}
  async function signOut(authClient=null){
   let c=authClient,remoteError=null,localCleanupFailed=false;
@@ -48,6 +91,31 @@ window.UMBERPortalService=(()=>{
  async function reset(email,redirectTo){return unwrap(await (await client()).auth.resetPasswordForEmail(email,{redirectTo}));}
  async function password(password){return unwrap(await (await client()).auth.updateUser({password}));}
  async function saveProject(row){return unwrap(await (await client()).from('portal_projects').insert(row).select().single());}
+ async function capabilities({signal}={}){
+  checkAbort(signal);const c=await client();checkAbort(signal);
+  let query=c.rpc('portal_features');if(signal)query=query.abortSignal(signal);
+  const result=await query;checkAbort(signal);
+  if(result.error&&['PGRST202','42883'].includes(result.error.code))return {atomic_project_create:false,design_reviews:false,review_families:false};
+  const data=unwrap(result);
+  if(!data||['atomic_project_create','design_reviews','review_families'].some(key=>typeof data[key]!=='boolean'))throw Error('INVALID_CAPABILITIES');
+  return {atomic_project_create:data.atomic_project_create,design_reviews:data.design_reviews,review_families:data.review_families};
+ }
+ async function createProjectWithStages(project,stages,{requestId}={}){
+  const id=requestId||project?.id;
+  if(!project||!projectIdValid(id)||(project.id&&project.id!==id)||typeof project.name!=='string'||!project.name.trim()||project.name.length>160||(project.location!==undefined&&project.location!==null&&(typeof project.location!=='string'||project.location.length>1000)))throw Error('INVALID_PROJECT');
+  if(!Array.isArray(stages)||stages.length!==5)throw Error('INVALID_PROJECT_STAGES');
+  const ids=new Set(),positions=new Set();
+  const normalized=stages.map(stage=>{
+   if(!stage||!projectIdValid(stage.id)||ids.has(stage.id)||typeof stage.title!=='string'||!stage.title.trim()||!Number.isInteger(stage.position)||stage.position<0||stage.position>4||positions.has(stage.position))throw Error('INVALID_PROJECT_STAGES');
+   ids.add(stage.id);positions.add(stage.position);
+   return {id:stage.id,title:stage.title,position:stage.position};
+  }).sort((a,b)=>a.position-b.position);
+  const params={p_project_id:id,p_name:project.name,p_location:project.location||'',p_start_date:project.start_date||null,p_target_date:project.target_date||null,p_stages:normalized};
+  // Never retry through sequential inserts after an uncertain atomic result.
+  const c=await client(),result=await c.rpc('portal_create_project',params).single();
+  if(result.error&&['PGRST202','42883'].includes(result.error.code))throw Error('PROJECT_CREATE_NOT_INSTALLED');
+  const row=unwrap(result);if(!row||row.id!==id)throw Error('PROJECT_CREATE_UNCERTAIN');return row;
+ }
  const QA_UPLOAD_PROJECT='e2e00000-0000-4000-8000-000000000001';
  const projectIdValid=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
  const projectUploadEnabled=projectId=>projectIdValid(projectId)&&projectId!==QA_UPLOAD_PROJECT&&config().projectUploadEnabled===true&&Array.isArray(config().projectUploadProjectIds)&&config().projectUploadProjectIds.includes(projectId);
@@ -86,7 +154,20 @@ window.UMBERPortalService=(()=>{
   if(result.error)throw await uploadFailure(result,true);
   if(result.data?.ok!==true||result.data?.entry_id!==entryId||typeof result.data?.file_name!=='string')throw Error('UPLOAD_UNCERTAIN');return {ok:true,entry_id:entryId,file_name:result.data.file_name};
  }
- async function saveEntry(row){const c=await client();return unwrap(await (row.id?c.from('portal_entries').update(row).eq('id',row.id):c.from('portal_entries').insert(row)).select().single());}
+ async function saveEntry(row,options){
+  const guarded=options!==undefined&&!!row.id,expected=options?.expectedUpdatedAt;
+  if(guarded&&(typeof expected!=='string'||!/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}(?::?\d{2})?)$/.test(expected)||!Number.isFinite(Date.parse(expected))))throw Error('ENTRY_VERSION_REQUIRED');
+  const c=await client();
+  if(guarded){
+   const payload={...row};delete payload.updated_at;
+   const result=await c.from('portal_entries').update(payload).eq('id',row.id).eq('updated_at',expected).select().maybeSingle();
+   const saved=unwrap(result);
+   if(!saved)throw Object.assign(Error('ENTRY_CONFLICT'),{code:'ENTRY_CONFLICT'});
+   return saved;
+  }
+  // Older integrations remain compatible. Editors in v2 provide the version.
+  return unwrap(await (row.id?c.from('portal_entries').update(row).eq('id',row.id):c.from('portal_entries').insert(row)).select().single());
+ }
  async function comment(row){return unwrap(await (await client()).from('portal_comments').insert(row).select().single());}
  async function decide(row){return unwrap(await (await client()).from('portal_decisions').upsert(row,{onConflict:'entry_id,user_id'}).select().single());}
  async function downloadEntry(entryId){
@@ -96,7 +177,7 @@ window.UMBERPortalService=(()=>{
   return data;
  }
  async function admin(body){return unwrap(await (await client()).functions.invoke('portal-admin',{body}));}
- return {guidedUploadEnabled,projectUploadEnabled,uploadStatus,checkedUploadStatus,scopeProjectData,configured,client,live,projects,projectData,signIn,signOut,passwordFlow,clearPasswordFlow,mfaStatus,mfaEnroll,mfaVerify,reset,password,saveProject,saveEntry,uploadEntry,comment,decide,downloadEntry,admin,safeUrl,driveUrl,fileUrl};
+ return {guidedUploadEnabled,projectUploadEnabled,uploadStatus,checkedUploadStatus,scopeProjectData,configured,client,live,projects,projectData,capabilities,createProjectWithStages,signIn,signOut,passwordFlow,clearPasswordFlow,mfaStatus,mfaEnroll,mfaVerify,reset,password,saveProject,saveEntry,uploadEntry,comment,decide,downloadEntry,admin,safeUrl,driveUrl,fileUrl};
 })();
 
 
