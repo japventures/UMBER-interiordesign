@@ -20,7 +20,7 @@ function harness({staff=false,mfaRequired=false,admin=false,slowProject=false,de
  const deferredSave=new Promise((resolve,reject)=>{resolveSave=resolve;rejectSave=reject;});
  const projectData=id=>{projectCalls++;if(slowProject&&id==='a')return deferred;return Promise.resolve({entries:id==='a'?[entry]:[],comments:[],decisions:[],members:[{project_id:id,user_id:session?.user.id,role:'client'}]});};
  c.window.UMBERPortalService={...service,configured:()=>true,passwordFlow:()=>null,clearPasswordFlow(){},live:async()=>session,
-  saveProject:async row=>{saveCalls++;return slowSaveProject?deferredSave:{...row,id:'created-a'};},
+  capabilities:async()=>({atomic_project_create:true,design_reviews:true,review_families:true}),createProjectWithStages:async row=>{saveCalls++;return slowSaveProject?deferredSave:{...row,id:'created-a'};},saveProject:async()=>{throw Error('Sequential project creation is forbidden');},
   projects:async()=>session?.user.id==='client-b'?[{id:'b',name:'Project B'}]:[project],projectData,mfaStatus:async()=>[{id:'factor-a',name:'Authenticator'}],
   client:async()=>({auth:{onAuthStateChange:callback=>{authCallback=callback;return {data:{subscription:{unsubscribe(){unsubscribed++;}}}};}}})};
  const button=(selector,dataset)=>({dataset,matches:list=>list.split(',').map(s=>s.trim()).includes(selector)});
@@ -85,8 +85,8 @@ test('furniture search ignores accents and case across item, vendor and order; r
 });
 
 for(const outcome of ['success','failure'])test(`a late project-create ${outcome} from the previous user cannot change the new user's workspace`,async()=>{
- const h=harness({staff:true,admin:true,slowSaveProject:true});await h.P.mount('/admin');
- await h.submit('project',{name:'LATE_A_CREATED_PROJECT',location:'Synthetic test',start_date:'',target_date:''});assert.equal(h.saveCalls(),1);
+ const h=harness({staff:true,admin:true,slowSaveProject:true});await h.P.mount('/admin');await settle();
+ await h.submit('project',{name:'LATE_A_CREATED_PROJECT',location:'Synthetic test',start_date:'',target_date:'',request_id:'10000000-0000-4000-8000-000000000099',stage_payload:JSON.stringify(Array.from({length:5},(_,position)=>({id:'10000000-0000-4000-8000-'+String(position+1).padStart(12,'0'),title:'Synthetic stage '+position,position})))});assert.equal(h.saveCalls(),1);
  await h.auth('SIGNED_IN',{user:{id:'client-b',email:'b@example.test'},staff:true,mfaRequired:false});assert.match(h.html(),/Project B/);assert.ok(!h.html().includes('Project A'));
  if(outcome==='success')h.resolveSave();else h.rejectSave();await settle();
  assert.match(h.html(),/Project B/);assert.ok(!h.html().includes('LATE_A_CREATED_PROJECT'));assert.ok(!h.html().includes('a@example.test'));assert.ok(!h.html().includes('No pudimos completar'));assert.ok(!h.html().includes('up-error'));assert.equal(h.saveCalls(),1);
