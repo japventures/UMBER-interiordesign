@@ -41,14 +41,14 @@ async function loadPrivateReview(plan,{apply=false,projectId,group='all',onProgr
    const marker='[Fuente de revisión '+d.review_key+']',description=(old.description||'').includes(marker)?old.description:(old.description||'')+'\n\n'+marker+'\n'+input.description;
    if(canonical(merged)===canonical(old.data||{})&&description===old.description){skipped++;continue;}
    snapshots.push({id:old.id,project_id:PROJECT,description:old.description,data:JSON.parse(JSON.stringify(old.data||{}))});
-   changes.push({operation:'update',group:op.group,id:old.id,source_row:d.source_row,source_sheet:d.source_sheet,payload:{id:old.id,description,data:merged}});
+   changes.push({operation:'update',group:op.group,id:old.id,expected_updated_at:old.updated_at,source_row:d.source_row,source_sheet:d.source_sheet,payload:{id:old.id,description,data:merged}});
   }else changes.push({operation:'insert',group:op.group,source_row:d.source_row,source_sheet:d.source_sheet,payload:{...input,description:'[Fuente de revisión '+d.review_key+']\n'+input.description,data:d,project_id:PROJECT}});
  }
  const result={project_id:PROJECT,dry_run:!apply,planned_updates:changes.filter(c=>c.operation==='update').length,planned_inserts:changes.filter(c=>c.operation==='insert').length,skipped,saved:[],snapshots,files_uploaded:0,members_changed:0,purchase_requests:0,payments:0};
  if(!apply)return {...result,changes};
  const check=await api.live();if(!check?.staff||check.mfaRequired||check.user?.id!==live.user.id)throw Error('SESSION_CHANGED');
  const fresh=await api.projectData(PROJECT);if(JSON.stringify(fresh)!==JSON.stringify(state))throw Error('PROJECT_CHANGED_REVIEW_AGAIN');
- try{for(const change of changes){const saved=await api.saveEntry(change.payload);if(saved.project_id!==PROJECT||saved.visibility!=='team')throw Error('SAVED_ROW_SCOPE_MISMATCH');result.saved.push({id:saved.id,operation:change.operation,group:change.group,source_row:change.source_row,source_sheet:change.source_sheet});onProgress(result.saved.length,changes.length);}
+ try{for(const change of changes){const saved=await api.saveEntry(change.payload,change.operation==='update'?{expectedUpdatedAt:change.expected_updated_at}:undefined);if(saved.project_id!==PROJECT||saved.visibility!=='team')throw Error('SAVED_ROW_SCOPE_MISMATCH');result.saved.push({id:saved.id,operation:change.operation,group:change.group,source_row:change.source_row,source_sheet:change.source_sheet});onProgress(result.saved.length,changes.length);}
   const after=await api.projectData(PROJECT);if(after.members.length||after.entries.some(e=>e.project_id!==PROJECT||e.visibility!=='team'))throw Error('PROJECT_PRIVACY_POSTCHECK_FAILED');result.team_entries=after.entries.length;return result;
  }catch(error){error.private_result=result;throw error;}
 }
