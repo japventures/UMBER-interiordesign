@@ -291,3 +291,23 @@ dialog.up-dialog{height:fit-content;min-height:0;box-sizing:border-box;margin:au
 .umber-portal-page .up-file-service [role=status]{flex-basis:100%;border-top:1px solid #dfd8cf;padding-top:8px;overflow-wrap:anywhere}
 .umber-portal-page .up-file-service button{font-size:.875rem;min-height:40px;margin-left:auto}
 @media(max-width:750px){.umber-portal-page .up-file-service{align-items:stretch}.umber-portal-page .up-file-service button{margin:0;min-height:44px;width:100%}}
+
+/* Authenticated conceptual-presentation builder. */
+.up-presentation-builder>div>p{max-width:70ch;margin:.5rem 0 1.1rem}
+.up-presentation-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(8rem,1fr) minmax(10rem,1fr);gap:1rem;align-items:end}
+.up-presentation-options{display:flex;flex-wrap:wrap;gap:.65rem 1.5rem;margin:.9rem 0}
+.up-presentation-options label{display:flex;align-items:center;gap:.55rem;margin:0;line-height:1.5}
+.up-presentation-options input,.up-presentation-source input{width:1.1rem!important;height:1.1rem!important;min-width:1.1rem;accent-color:#5b5548;margin:.1rem 0}
+.up-presentation-source-list{padding:.5rem 1rem;border:1px solid #cfc7bb;max-height:25rem;overflow:auto;margin:1rem 0}
+.up-presentation-source-list legend{padding:0 .4rem;font-weight:500}
+.up-presentation-source{display:flex!important;gap:.75rem;align-items:flex-start;border-bottom:1px solid #e4dfd3;padding:.75rem 0;margin:0!important}
+.up-presentation-source:last-child{border-bottom:0}
+.up-presentation-source span{min-width:0;display:grid;gap:.2rem}
+.up-presentation-source strong{font-weight:500;overflow-wrap:anywhere}
+.up-presentation-source small{font-size:.875rem;line-height:1.45;color:#6b655b}
+.up-presentation-dialog{width:min(96vw,95rem);max-width:96vw;padding:1.2rem;max-height:96vh}
+.up-presentation-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem 1rem;margin:.5rem 0 1rem}
+.up-presentation-toolbar>p{margin:0;max-width:62ch}
+.up-presentation-toolbar>.up-muted{flex-basis:100%}
+.up-presentation-frame{display:block;width:100%;height:min(70vh,58vw);min-height:20rem;border:1px solid #cfc7bb;background:#eee9e3}
+@media(max-width:750px){.up-presentation-fields{grid-template-columns:1fr}.up-presentation-options{display:grid}.up-presentation-dialog{padding:.75rem}.up-presentation-toolbar{display:grid}.up-presentation-frame{height:66vh;min-height:16rem}.up-presentation-toolbar .up-card-actions{display:flex;flex-wrap:wrap}.up-presentation-source-list{max-height:21rem}}
