@@ -24,7 +24,7 @@ function harness({surface='inbox',mode='live',routes={},status=configured()}={})
  };
  const c={window:{location:{assign(url){redirects.push(url);}}},document,URL,AbortController,Intl,Date,crypto:{randomUUID(){return '00000000-0000-4000-8000-'+String(++sequence).padStart(12,'0');}},FormData:class{constructor(form){this.values=form.values;}entries(){return Object.entries(this.values);}}};
  vm.runInNewContext(source,c,{filename:'portal-google.js'});const module=c.window.UMBERGoogleWorkspace;
- ctx={user:{id:'staff-ana',email:'ana@example.invalid'},mode,lang:'en',valid:()=>live,redraw(){mount.innerHTML=surface==='inbox'?module.renderInbox(ctx):module.renderConnections(ctx);module.activate(ctx);},dialog(title,html){dialog.html=html;dialogs.push({title,html});},async googleRequest(body,options){calls.push({body:clone(body),signal:options?.signal});const fn=routes[body.action]||defaults[body.action];if(!fn)throw Error('UNEXPECTED_ACTION');const result=await fn(body,options);return clone(result);}};
+ ctx={user:{id:'staff-ana',email:'ana@example.invalid'},mode,lang:'en',valid:()=>live,redraw(){mount.innerHTML=surface==='inbox'?module.renderInbox(ctx):surface==='calendar'?module.renderCalendarStatus(ctx):module.renderConnections(ctx);module.activate(ctx);},dialog(title,html){dialog.html=html;dialogs.push({title,html});},async googleRequest(body,options){calls.push({body:clone(body),signal:options?.signal});const fn=routes[body.action]||defaults[body.action];if(!fn)throw Error('UNEXPECTED_ACTION');const result=await fn(body,options);return clone(result);}};
  function node(dataset={},extras={}){return {dataset,...extras,closest(selector){return selector==='button'?this:selector==='#umber-portal'?mount:selector==='#up-dialog'?this.parentDialog||null:null;}};}
  async function dispatch(type,target){for(const fn of listeners.get(type)||[])await fn({target,preventDefault(){},stopImmediatePropagation(){}});await settle();}
  function form(name,values){const statusNode={textContent:''},submit={disabled:false};return node({usGoogleForm:name},{values,parentDialog:name==='search'?null:dialog,querySelector(selector){return selector==='button[type="submit"]'?submit:selector==='[role="status"]'?statusNode:null;},statusNode,submit});}
@@ -88,4 +88,23 @@ test('connected account label omits disconnected services and clears the previou
  h.setUser('staff-mel');await settle();assert.equal(h.module.connectedAccount(h.ctx,'calendar'),'');assert.equal(h.module.connectedAccount(original,'calendar'),'');
  const second=configured();second.services.calendar.account='mel@example.invalid';release(second);await settle();
  assert.equal(h.module.connectedAccount(h.ctx,'calendar'),'mel@example.invalid');assert.equal(h.module.connectedAccount(original,'calendar'),'');h.invalidate();disconnected.invalidate();
+});
+
+test('calendar omits connection controls while Settings retains the existing management card',async()=>{
+ const h=harness({surface:'calendar'});await h.ready();
+ assert.equal(h.html(),'');assert.deepEqual(h.calls.map(c=>c.body.action),['status']);
+ assert.equal(h.module.connectedAccount(h.ctx,'calendar'),'ana@example.invalid');
+ h.setSurface('connections');assert.match(h.html(),/data-us-google-action="disconnect"/);assert.match(h.html(),/data-us-google-action="calendar-new"/);
+ h.setSurface('calendar');assert.equal(h.html(),'');h.invalidate();
+});
+test('calendar still displays event loading failures and a retry without the management card',async()=>{
+ const h=harness({surface:'calendar',routes:{calendar_list:()=>{throw Error('TEMPORARY_PROVIDER_FAILURE');}}});await h.ready();await h.module.refreshCalendar(h.ctx,range);await settle();
+ assert.match(h.html(),/Unable to load your Google events/);assert.match(h.html(),/data-us-google-action="calendar-reload"/);
+ assert.doesNotMatch(h.html(),/data-us-google-action="(?:connect|disconnect|calendar-new)"/);h.invalidate();
+});
+test('calendar preserves uncertain operation feedback after removing its connection card',async()=>{
+ let attempts=0;const h=harness({surface:'calendar',routes:{calendar_event_create:()=>{attempts++;throw Error('OPERATION_UNCERTAIN');}}});await h.ready();h.module.newCalendarEvent(h.ctx);
+ await h.submit('calendar-draft',{summary:'Synthetic review',start:'2026-12-07T09:00',end:'2026-12-07T10:00',attendees:'',description:'Synthetic data',location:'QA'});
+ await h.submit('confirm-write',{confirmed:'on'});assert.equal(attempts,1);assert.match(h.html(),/Result awaiting confirmation/);assert.match(h.html(),/data-us-google-action="acknowledge"/);
+ assert.doesNotMatch(h.html(),/data-us-google-action="(?:connect|disconnect|calendar-new)"/);await h.submit('confirm-write',{confirmed:'on'});assert.equal(attempts,1);h.invalidate();
 });
