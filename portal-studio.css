@@ -137,6 +137,8 @@ body.umber-studio-active>main{
  background:var(--us-white,#fff);
 }
 .us-breadcrumb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0;font-size:14px;line-height:1.4;color:var(--us-muted,#686357);overflow-wrap:anywhere}
+.us-calendar-heading{column-gap:24px}
+.us-calendar-heading .us-heading-logo{display:block;flex:0 0 auto;width:160px;max-width:100%;height:50px;object-fit:contain}
 .us-breadcrumb strong{font-weight:500;color:var(--us-ink,#39372f)}
 .umber-studio-active .us-shell .us-breadcrumb :is(h1,h2){margin:0;font-size:21px;line-height:1.25;letter-spacing:-.025em}
 .us-actions,
@@ -453,6 +455,8 @@ img.us-cover{display:block;width:100%;height:100%;object-fit:cover;object-positi
  .us-main{min-width:0}
  .us-topbar{flex-wrap:wrap;align-items:flex-start;gap:10px;min-height:68px;padding:14px 14px 12px}
  .us-breadcrumb{font-size:13px;gap:5px 7px;flex:1 1 100%}
+ .us-calendar-heading{column-gap:12px}
+ .us-calendar-heading .us-heading-logo{width:104px;height:32px}
  .umber-studio-active .us-shell .us-breadcrumb :is(h1,h2){font-size:20px}
  .us-topbar-actions,.us-top-actions,.us-actions{justify-content:flex-start;gap:6px}
  .us-topbar-actions>.us-button,.us-topbar-actions>.us-primary,.us-topbar-actions>.us-secondary{min-height:40px;padding:8px 10px}
