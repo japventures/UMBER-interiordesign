@@ -275,6 +275,20 @@ img.us-cover{display:block;width:100%;height:100%;object-fit:cover;object-positi
 .us-task-list :is(h3,strong){display:block;font-size:16px;line-height:1.4;font-weight:500;overflow-wrap:anywhere}
 .us-task-list :is(p,small){font-size:13px;line-height:1.5;color:var(--us-muted,#686357)}
 .us-task-list input[type="checkbox"]{margin-top:4px}
+/* Studio Home stays lightweight and links to the full project workspaces. */
+.us-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+.us-home-panel{display:grid;gap:14px;min-width:0;padding:20px;border:1px solid var(--us-line,#dedbd2);border-radius:10px;background:#fff}
+.us-home-panel-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.us-home-panel-heading>h2{flex:1 1 180px;min-width:0}
+.us-shell .us-home-panel-heading>button{min-height:40px;padding:8px 12px;font-size:12px}
+.us-home-list{display:grid;min-width:0;margin:0;padding:0;list-style:none}
+.us-home-list>li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;padding:14px 0;border-top:1px solid var(--us-line,#dedbd2)}
+.us-home-list button{min-width:0;min-height:36px;padding:0;border:0;background:transparent;text-align:left;overflow-wrap:anywhere}
+.us-home-list button :is(strong,small){display:block}
+.us-home-list strong{font-size:14px;font-weight:500}
+.us-home-list time,.us-home-list>li>span{flex:none;font-size:12px;color:var(--us-muted,#686357)}
+@media(max-width:1000px){.us-home-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.us-home-panel{padding:16px}.us-home-list>li{flex-wrap:wrap;gap:5px}}
 /* Project Progress contains the stage navigation and its own tracking views. */
 .us-progress{min-width:0}
 .us-progress-heading{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}

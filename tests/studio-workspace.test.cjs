@@ -150,7 +150,7 @@ test('dispose cancels pending full loads, clears caches and resets the next stud
  const h=harness({api:{async projectData(id,options){signal=options.signal;return late.promise;}}});
  h.start('work');const redraws=h.calls.redraw;h.studio.dispose();assert.equal(signal.aborted,true);
  late.resolve(bundle('p1',[{id:'old-task',project_id:'p1',kind:'update',title:'DISPOSED_PRIVATE_TASK',status:'pending',data:{category:'task'}}]));await settle();
- h.paint();assert.match(h.html(),/<button[^>]*data-us-nav="projects"[^>]*aria-current="page"/);
+ h.paint();assert.match(h.html(),/<button[^>]*data-us-nav="home"[^>]*aria-current="page"/);
  h.studio.navigate('work');h.paint();assert.ok(!h.html().includes('DISPOSED_PRIVATE_TASK'));assert.equal(h.calls.redraw,redraws);
 });
 
@@ -205,7 +205,7 @@ test('public covers reject credential-bearing/private URLs and rendered values a
  assert.equal(safe('https://images.example.invalid/cover.webp'),'https://images.example.invalid/cover.webp');
  for(const value of ['http://images.example.invalid/a.jpg','javascript:alert(1)','https://user:pass@images.example.invalid/a.jpg','https://images.example.invalid/a.jpg?token=private','https://images.example.invalid/a.jpg#secret','https://drive.google.com/a.jpg','https://docs.google.com/a.jpg','https://project.supabase.co/storage/a.jpg'])assert.equal(safe(value),null);
  h.setContext({user:{id:'safe-user',email:'safe@example.invalid',user_metadata:{full_name:'<img src=x onerror=alert(1)>'}},projects:[project('p1',{name:'<script>project()</script>',location:'" onclick="attack()'})],selected:'p1',entries:[profile('p1',{client_name:'<img src=x onerror=attack()>',cover_url:'https://images.example.invalid/c.jpg?token=private'})]});
- h.paint();
+ h.paint();h.studio.navigate('projects');h.paint();
  assert.ok(h.html().includes('&lt;script&gt;project()&lt;/script&gt;'));assert.ok(h.html().includes('&lt;img src=x onerror=attack()&gt;'));
  assert.ok(!h.html().includes('<script>project()'));assert.ok(!h.html().includes('<img src=x onerror='));
  assert.ok(!h.html().includes('token=private'));assert.ok(h.html().includes('No cover image'));
