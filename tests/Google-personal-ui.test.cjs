@@ -108,3 +108,17 @@ test('calendar preserves uncertain operation feedback after removing its connect
  await h.submit('confirm-write',{confirmed:'on'});assert.equal(attempts,1);assert.match(h.html(),/Result awaiting confirmation/);assert.match(h.html(),/data-us-google-action="acknowledge"/);
  assert.doesNotMatch(h.html(),/data-us-google-action="(?:connect|disconnect|calendar-new)"/);await h.submit('confirm-write',{confirmed:'on'});assert.equal(attempts,1);h.invalidate();
 });
+
+test('Calendar guest suggestions are optional and keep manual vendor addresses for explicit invitation review',async()=>{
+ const h=harness({surface:'calendar'});h.setContext({guestSuggestions:[{email:'client@example.invalid',label:'Client <one>'},{email:'team@example.invalid',label:'Teammate'},{email:'CLIENT@example.invalid',label:'Duplicate'},{email:'invalid',label:'Invalid'}]});await h.ready();
+ h.module.newCalendarEvent(h.ctx);assert.match(h.dialog.html,/type="email" multiple list="us-google-guest-suggestions"/);assert.match(h.dialog.html,/name="attendees"[^>]*value=""/);assert.match(h.dialog.html,/Client &lt;one&gt;/);assert.match(h.dialog.html,/value="team@example.invalid"/);assert.doesNotMatch(h.dialog.html,/value="CLIENT@example.invalid"|value="invalid"/);
+ await h.submit('calendar-draft',{summary:'Design review',start:'2026-12-07T09:00',end:'2026-12-07T10:00',attendees:'client@example.invalid, team@example.invalid, vendor@example.invalid',send_invitations:'on',make_meet:'on',description:'Draft stays private until review',location:'Studio'});
+ assert.match(h.dialog.html,/client@example.invalid, team@example.invalid, vendor@example.invalid/);assert.equal(h.calls.filter(c=>c.body.action==='calendar_event_create').length,0);
+ await h.submit('confirm-write',{confirmed:'on'});const sent=h.calls.find(c=>c.body.action==='calendar_event_create').body;
+ assert.deepEqual(sent.event.attendees,['client@example.invalid','team@example.invalid','vendor@example.invalid']);assert.equal(sent.event.send_invitations,true);assert.equal(sent.event.make_meet,true);assert.equal(sent.confirmed,true);h.invalidate();
+});
+test('Adding invited addresses still preserves the full draft when sending invitations has not been selected',async()=>{
+ const h=harness({surface:'calendar'});await h.ready();h.module.newCalendarEvent(h.ctx);
+ await h.submit('calendar-draft',{summary:'Keep this appointment',start:'2026-12-07T09:00',end:'2026-12-07T10:00',attendees:'vendor@example.invalid',description:'Keep the meeting notes',location:'Supplier showroom'});
+ assert.match(h.dialog.html,/To add guests, select the option/);assert.match(h.dialog.html,/value="Keep this appointment"/);assert.match(h.dialog.html,/value="vendor@example.invalid"/);assert.match(h.dialog.html,/value="2026-12-07T09:00"/);assert.match(h.dialog.html,/Keep the meeting notes/);assert.equal(h.calls.filter(c=>c.body.action==='calendar_event_create').length,0);h.invalidate();
+});
