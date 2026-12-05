@@ -63,3 +63,29 @@ test('account values are escaped and identity changes clear the prior account an
  await h.click({usNav:'settings'});settingsHeading(h.html());assert.match(h.html(),/second@example\.invalid/);
  h.setValid(false);const before=h.calls.redraw;await h.click({usNav:'projects'});assert.equal(h.calls.redraw,before);
 });
+
+test('profile initials use given names and surname, including APC without inferring a surname from email',async()=>{
+ const cases=[
+  [{email:'anapaula@umberinteriordesign.com',user_metadata:{}},'APC','Ana Paula'],
+  [{email:'anapaula@umberinteriordesign.com',user_metadata:{full_name:'Ana Paula de la Cerda'}},'APC','Ana Paula de la Cerda'],
+  [{email:'anapaula@umberinteriordesign.com',user_metadata:{given_name:'Ana Paula',family_name:'de la Cerda'}},'APC','Ana Paula de la Cerda'],
+  [{email:'jorge@example.invalid',user_metadata:{full_name:'Jorge Arteaga'}},'JA','Jorge Arteaga'],
+  [{email:'melissa@example.invalid',user_metadata:{full_name:'Melissa Arteaga'}},'MA','Melissa Arteaga'],
+  [{email:'unicode@example.invalid',user_metadata:{full_name:'José Andrés Núñez'}},'JAN','José Andrés Núñez']
+ ];
+ for(const [user,initials,name] of cases){
+  const h=harness({user:{id:'profile-fixture',...user}});await h.start();
+  assert.ok(h.html().includes('>'+initials+'</button>'));assert.ok(h.html().includes('data-us-initials-count="'+initials.length+'"'));assert.ok(h.html().includes(name));
+ }
+});
+test('the actual Studio loader requests its stylesheet and script with the same release version',()=>{
+ const source=read('portal.js'),start=source.indexOf(' const STUDIO_RELEASE='),end=source.indexOf(' const studio=()=>',start),loaded=[];
+ assert.ok(start>=0&&end>start);
+ const document={baseURI:'https://example.test/',createElement(type){return {type};},head:{appendChild(node){loaded.push(node);}}};
+ const ctx=vm.createContext({window:{},document,state:{user:{id:'synthetic-owner'},deniedAdmin:false},teamView:()=>true,mfa:{required:false},route:()=>'/admin',draw(){},URL,Promise,studioEnginePromise:null,studioEngineFailed:false});
+ vm.runInContext(source.slice(start,end)+'\nensureStudioEngine();',ctx);
+ const css=loaded.find(n=>n.type==='link'),script=loaded.find(n=>n.type==='script');
+ assert.ok(css&&script);const cssURL=new URL(css.href),scriptURL=new URL(script.src);
+ assert.equal(cssURL.searchParams.get('v'),scriptURL.searchParams.get('v'));
+ assert.equal(cssURL.searchParams.get('v'),'settings-profile-20261205');
+});

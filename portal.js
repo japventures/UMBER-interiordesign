@@ -189,11 +189,12 @@ window.UMBERPortal=(()=>{
  // The studio shell uses the same authenticated project service as the existing portal.
  // It never receives tokens and is removed, with its in-memory cache, in client preview.
  let studioEnginePromise=null,studioEngineFailed=false,studioPresentationRequest=null;
+ const STUDIO_RELEASE='settings-profile-20261205';
  function ensureStudioEngine(){
   if(!state.user||!teamView()||mfa.required||state.deniedAdmin||route()==='/portal/reset'||window.UMBERStudioWorkspace||studioEnginePromise||studioEngineFailed)return;
   if(typeof document.createElement!=='function'||!document.head?.appendChild)return;
-  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('portal-studio.css?v=calendar-grid-20261205',document.baseURI).href;document.head.appendChild(css);
-  studioEnginePromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('portal-studio.js?v=account-settings-20261205',document.baseURI).href;script.onload=()=>window.UMBERStudioWorkspace?resolve():reject(Error('STUDIO_UNAVAILABLE'));script.onerror=()=>reject(Error('STUDIO_UNAVAILABLE'));document.head.appendChild(script);});
+  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('portal-studio.css?v='+STUDIO_RELEASE,document.baseURI).href;document.head.appendChild(css);
+  studioEnginePromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('portal-studio.js?v='+STUDIO_RELEASE,document.baseURI).href;script.onload=()=>window.UMBERStudioWorkspace?resolve():reject(Error('STUDIO_UNAVAILABLE'));script.onerror=()=>reject(Error('STUDIO_UNAVAILABLE'));document.head.appendChild(script);});
   studioEnginePromise.then(()=>draw()).catch(()=>{studioEngineFailed=true;draw();});
  }
  let googleEnginePromise=null,googleEngineFailed=false;
