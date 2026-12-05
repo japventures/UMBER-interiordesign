@@ -16,12 +16,13 @@ window.UMBERPortalService=(()=>{
  const PAGE_SIZE=250,MAX_COLLECTION_ROWS=20000,MAX_COLLECTION_PAGES=200;
  const dataIncomplete=()=>Object.assign(Error('DATA_INCOMPLETE'),{code:'DATA_INCOMPLETE'});
  function checkAbort(signal){if(signal?.aborted)throw Object.assign(Error('REQUEST_ABORTED'),{name:'AbortError',code:'ABORT_ERR'});}
- async function collectRows(c,table,{fields='*',projectId,orders,key,signal}){
+ async function collectRows(c,table,{fields='*',projectId,filters=[],orders,key,signal}){
   const rows=[],seen=new Set();let expectedCount=null,offset=0;
   for(let page=0;page<MAX_COLLECTION_PAGES;page++){
    checkAbort(signal);
    let query=c.from(table).select(fields,{count:'exact'});
    if(projectId!==undefined)query=query.eq('project_id',projectId);
+   for(const [column,value] of filters)query=query.eq(column,value);
    for(const [column,ascending=true] of orders)query=query.order(column,{ascending});
    query=query.range(offset,offset+PAGE_SIZE-1);
    if(signal)query=query.abortSignal(signal);
@@ -58,6 +59,20 @@ window.UMBERPortalService=(()=>{
   ]);
   checkAbort(signal);
   return scopeProjectData(id,{entries:results[0],comments:results[1],decisions:results[2],members:results[3]});
+ }
+ // Project index metadata only: do not fetch the project's documents or conversations for a gallery.
+ async function projectProfile(id,{signal}={}){
+  if(!projectIdValid(id))throw Error('INVALID_PROJECT');
+  checkAbort(signal);const c=await client();checkAbort(signal);
+  const rows=await collectRows(c,'portal_entries',{
+   fields:'id,project_id,kind,data,updated_at,created_at',projectId:id,
+   filters:[['kind','update'],['data->>category','project_profile']],
+   orders:[['updated_at',false],['created_at',false],['id']],key:row=>row?.id,signal
+  });
+  checkAbort(signal);
+  const scoped=scopeProjectData(id,{entries:rows,comments:[],decisions:[],members:[]});
+  if(scoped.entries.some(row=>row.kind!=='update'||!row.data||Array.isArray(row.data)||typeof row.data!=='object'||row.data.category!=='project_profile'))throw Error('PROJECT_SCOPE_MISMATCH');
+  return {entries:scoped.entries};
  }
  async function signIn(email,password){return unwrap(await (await client()).auth.signInWithPassword({email,password}));}
  async function signOut(authClient=null){
@@ -98,21 +113,34 @@ window.UMBERPortalService=(()=>{
   if(result.error&&['PGRST202','42883'].includes(result.error.code))return {atomic_project_create:false,design_reviews:false,review_families:false};
   const data=unwrap(result);
   if(!data||['atomic_project_create','design_reviews','review_families'].some(key=>typeof data[key]!=='boolean'))throw Error('INVALID_CAPABILITIES');
-  return {atomic_project_create:data.atomic_project_create,design_reviews:data.design_reviews,review_families:data.review_families};
+  const base={atomic_project_create:data.atomic_project_create,design_reviews:data.design_reviews,review_families:data.review_families};
+  // Workspace v3 is optional and separate: a legacy server keeps its existing contract.
+  let workspaceQuery=c.rpc('portal_workspace_features');if(signal)workspaceQuery=workspaceQuery.abortSignal(signal);
+  let workspace;try{workspace=await workspaceQuery;}catch{checkAbort(signal);return base;}checkAbort(signal);
+  // An optional endpoint cannot break the legacy workflow or enable v3 on malformed data.
+  if(workspace?.error||!workspace?.data||typeof workspace.data.project_workflow_v3!=='boolean')return base;
+  return {...base,project_workflow_v3:base.atomic_project_create&&workspace.data.project_workflow_v3};
  }
- async function createProjectWithStages(project,stages,{requestId}={}){
+ async function createProjectWithStages(project,stages,{requestId,workflowTemplate=2}={}){
   const id=requestId||project?.id;
   if(!project||!projectIdValid(id)||(project.id&&project.id!==id)||typeof project.name!=='string'||!project.name.trim()||project.name.length>160||(project.location!==undefined&&project.location!==null&&(typeof project.location!=='string'||project.location.length>1000)))throw Error('INVALID_PROJECT');
-  if(!Array.isArray(stages)||stages.length!==5)throw Error('INVALID_PROJECT_STAGES');
+  const v3=workflowTemplate===3,count=v3?7:5;
+  if(![2,3].includes(workflowTemplate))throw Error('INVALID_WORKFLOW_TEMPLATE');
+  if(!Array.isArray(stages)||stages.length!==count)throw Error('INVALID_PROJECT_STAGES');
   const ids=new Set(),positions=new Set();
   const normalized=stages.map(stage=>{
-   if(!stage||!projectIdValid(stage.id)||ids.has(stage.id)||typeof stage.title!=='string'||!stage.title.trim()||!Number.isInteger(stage.position)||stage.position<0||stage.position>4||positions.has(stage.position))throw Error('INVALID_PROJECT_STAGES');
+   if(!stage||!projectIdValid(stage.id)||ids.has(stage.id)||typeof stage.title!=='string'||!stage.title.trim()||!Number.isInteger(stage.position)||stage.position<0||stage.position>=count||positions.has(stage.position))throw Error('INVALID_PROJECT_STAGES');
    ids.add(stage.id);positions.add(stage.position);
    return {id:stage.id,title:stage.title,position:stage.position};
   }).sort((a,b)=>a.position-b.position);
   const params={p_project_id:id,p_name:project.name,p_location:project.location||'',p_start_date:project.start_date||null,p_target_date:project.target_date||null,p_stages:normalized};
-  // Never retry through sequential inserts after an uncertain atomic result.
-  const c=await client(),result=await c.rpc('portal_create_project',params).single();
+  if(v3){
+   const installed=await capabilities();
+   if(installed.project_workflow_v3!==true)throw Error('PROJECT_WORKFLOW_V3_NOT_INSTALLED');
+   params.p_workflow_template=3;
+  }
+  // Never retry through sequential inserts, an older template, or another RPC after an uncertain result.
+  const c=await client(),result=await c.rpc(v3?'portal_create_project_v3':'portal_create_project',params).single();
   if(result.error&&['PGRST202','42883'].includes(result.error.code))throw Error('PROJECT_CREATE_NOT_INSTALLED');
   const row=unwrap(result);if(!row||row.id!==id)throw Error('PROJECT_CREATE_UNCERTAIN');return row;
  }
@@ -177,7 +205,7 @@ window.UMBERPortalService=(()=>{
   return data;
  }
  async function admin(body){return unwrap(await (await client()).functions.invoke('portal-admin',{body}));}
- return {guidedUploadEnabled,projectUploadEnabled,uploadStatus,checkedUploadStatus,scopeProjectData,configured,client,live,projects,projectData,capabilities,createProjectWithStages,signIn,signOut,passwordFlow,clearPasswordFlow,mfaStatus,mfaEnroll,mfaVerify,reset,password,saveProject,saveEntry,uploadEntry,comment,decide,downloadEntry,admin,safeUrl,driveUrl,fileUrl};
+ return {guidedUploadEnabled,projectUploadEnabled,uploadStatus,checkedUploadStatus,scopeProjectData,configured,client,live,projects,projectData,projectProfile,capabilities,createProjectWithStages,signIn,signOut,passwordFlow,clearPasswordFlow,mfaStatus,mfaEnroll,mfaVerify,reset,password,saveProject,saveEntry,uploadEntry,comment,decide,downloadEntry,admin,safeUrl,driveUrl,fileUrl};
 })();
 
 
