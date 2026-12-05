@@ -63,7 +63,7 @@ function harness({projects=[project('p1')],selected=null,entries=[],api={},user=
 test('studio rail supplies all requested destinations and context changes follow actual navigation',async()=>{
  const h=harness({selected:'p1'});h.start();
  for(const key of ['calendar','inbox','clients','projects','work','files','billing'])assert.ok(h.html().includes('data-us-nav="'+key+'"'));
- assert.ok(h.html().includes('alt="UMBER Interior Design"'));assert.ok(h.html().includes('>AP</span>'));
+ assert.ok(h.html().includes('alt="UMBER Interior Design"'));assert.ok(h.html().includes('>AP</button>'));
  assert.ok(h.html().includes('data-us-action="create"'));assert.ok(h.html().includes('>Exit</span>'));
  await h.click({usNav:'billing'});
  for(const name of ['Dashboard','Invoices','Payments','Expenses','Credits','Statements'])assert.ok(h.html().includes('data-us-context="'+name+'"'));
