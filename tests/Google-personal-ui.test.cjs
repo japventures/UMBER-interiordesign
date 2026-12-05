@@ -68,3 +68,24 @@ test('provider events beyond the editable field caps remain read-only instead of
 test('an app event at the supported field caps remains editable without trimming its draft',async()=>{const h=harness({surface:'connections',routes:{calendar_events:body=>({events:body.calendar_id==='app-calendar'?[{id:'full-event',etag:'v1',summary:'s'.repeat(200),description:'d'.repeat(2000),location:'l'.repeat(500),start:{dateTime:'2026-12-07T15:00:00Z'},end:{dateTime:'2026-12-07T16:00:00Z'},attendees:Array.from({length:20},(_,i)=>({email:'guest'+i+'@example.invalid'})),can_edit:true}]:[]})}});await h.ready();const [row]=await h.module.refreshCalendar(h.ctx,range);assert.equal(row.data.can_edit,true);h.module.openCalendarEvent(h.ctx,row.id);await h.click('calendar-edit',{usGoogleEvent:row.id});assert.match(h.dialog.html,new RegExp('d{2000}'));assert.match(h.dialog.html,/guest19@example.invalid/);});
 
 test('pending server installation is explicit and cannot begin authorization or read Google data',async()=>{const h=harness({status:{server_ready:false,configured:false,services:{gmail:{connected:false},calendar:{connected:false}}}});await h.ready();assert.match(h.html(),/The server connector installation is still pending. Accounts cannot be connected yet./);assert.match(h.html(),/data-us-google-service="gmail" disabled/);assert.match(h.html(),/portal-google-oauth\/callback/);await h.click('connect',{usGoogleService:'gmail'});const rows=await h.module.refreshCalendar(h.ctx,range);assert.equal(rows.length,0);assert.equal(h.calls.filter(c=>c.body.action!=='status').length,0);assert.equal(h.redirects.length,0);});
+
+test('connected account label reads only the same authorized owner status without provider requests',async()=>{
+ const status=configured();status.services.gmail.account='mail-owner@example.invalid';status.services.calendar.account='calendar-owner@example.invalid';
+ const h=harness({surface:'connections',status});await h.ready();const before=h.calls.length;
+ assert.equal(h.module.connectedAccount(h.ctx,'calendar'),'calendar-owner@example.invalid');
+ assert.equal(h.module.connectedAccount(h.ctx,'gmail'),'mail-owner@example.invalid');
+ assert.equal(h.module.connectedAccount(h.ctx,'drive'),'');
+ assert.equal(h.module.connectedAccount({...h.ctx,user:{id:'different-owner'}},'calendar'),'');
+ assert.equal(h.module.connectedAccount({...h.ctx,valid:()=>false},'calendar'),'');
+ assert.equal(h.module.connectedAccount({...h.ctx,mode:'demo'},'calendar'),'');
+ assert.equal(h.calls.length,before);h.invalidate();assert.equal(h.module.connectedAccount(h.ctx,'calendar'),'');
+});
+test('connected account label omits disconnected services and clears the previous owner while new status loads',async()=>{
+ const status=configured();status.services.calendar={connected:false,account:'stale-account@example.invalid'};
+ const disconnected=harness({surface:'connections',status});await disconnected.ready();assert.equal(disconnected.module.connectedAccount(disconnected.ctx,'calendar'),'');
+ let release,checks=0;const h=harness({surface:'connections',routes:{status:()=>++checks===1?configured():new Promise(resolve=>{release=resolve;})}});
+ await h.ready();const original=h.ctx;assert.equal(h.module.connectedAccount(original,'calendar'),'ana@example.invalid');
+ h.setUser('staff-mel');await settle();assert.equal(h.module.connectedAccount(h.ctx,'calendar'),'');assert.equal(h.module.connectedAccount(original,'calendar'),'');
+ const second=configured();second.services.calendar.account='mel@example.invalid';release(second);await settle();
+ assert.equal(h.module.connectedAccount(h.ctx,'calendar'),'mel@example.invalid');assert.equal(h.module.connectedAccount(original,'calendar'),'');h.invalidate();disconnected.invalidate();
+});

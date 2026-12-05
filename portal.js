@@ -188,13 +188,13 @@ window.UMBERPortal=(()=>{
 
  // The studio shell uses the same authenticated project service as the existing portal.
  // It never receives tokens and is removed, with its in-memory cache, in client preview.
- const STUDIO_RELEASE='calendar-heading-20261205';
+ const WORKSPACE_RELEASE='calendar-account-header-20261205';
  let studioEnginePromise=null,studioEngineFailed=false,studioPresentationRequest=null;
  function ensureStudioEngine(){
   if(!state.user||!teamView()||mfa.required||state.deniedAdmin||route()==='/portal/reset'||window.UMBERStudioWorkspace||studioEnginePromise||studioEngineFailed)return;
   if(typeof document.createElement!=='function'||!document.head?.appendChild)return;
-  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('portal-studio.css?v='+STUDIO_RELEASE,document.baseURI).href;document.head.appendChild(css);
-  studioEnginePromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('portal-studio.js?v='+STUDIO_RELEASE,document.baseURI).href;script.onload=()=>window.UMBERStudioWorkspace?resolve():reject(Error('STUDIO_UNAVAILABLE'));script.onerror=()=>reject(Error('STUDIO_UNAVAILABLE'));document.head.appendChild(script);});
+  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('portal-studio.css?v='+WORKSPACE_RELEASE,document.baseURI).href;document.head.appendChild(css);
+  studioEnginePromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('portal-studio.js?v='+WORKSPACE_RELEASE,document.baseURI).href;script.onload=()=>window.UMBERStudioWorkspace?resolve():reject(Error('STUDIO_UNAVAILABLE'));script.onerror=()=>reject(Error('STUDIO_UNAVAILABLE'));document.head.appendChild(script);});
   studioEnginePromise.then(()=>draw()).catch(()=>{studioEngineFailed=true;draw();});
  }
  let googleEnginePromise=null,googleEngineFailed=false;
@@ -202,9 +202,9 @@ window.UMBERPortal=(()=>{
  function ensureGoogleEngine(){
   if(!state.user||!teamView()||mfa.required||state.deniedAdmin||route()==='/portal/reset'||personalGoogle()||googleEnginePromise||googleEngineFailed)return;
   if(typeof document.createElement!=='function'||!document.head?.appendChild)return;
-  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('portal-google.css?v=google-personal-live-20261205',document.baseURI).href;document.head.appendChild(css);
-  googleEnginePromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('portal-google.js?v=google-personal-live-20261205',document.baseURI).href;script.onload=()=>personalGoogle()?resolve():reject(Error('GOOGLE_MODULE_UNAVAILABLE'));script.onerror=()=>reject(Error('GOOGLE_MODULE_UNAVAILABLE'));document.head.appendChild(script);});
-  googleEnginePromise.then(()=>{const params=new URLSearchParams(location.search),result=params.get('google'),feature=params.get('service');if(result&&['gmail','calendar'].includes(feature)){studio()?.navigate?.(feature==='calendar'?'calendar':'inbox');if(result==='connected')state.notice=t('Cuenta de Google conectada.','Google account connected.');else state.error=t('No se completó la conexión. Vuelve a iniciarla desde tu sesión y revisa la cuenta y los permisos de Google.','The connection was not completed. Start it again from your session and review the Google account and permissions.');params.delete('google');params.delete('service');history.replaceState({},'',location.pathname+(params.size?'?'+params.toString():'')+location.hash);}draw();}).catch(()=>{googleEngineFailed=true;draw();});
+  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('portal-google.css?v='+WORKSPACE_RELEASE,document.baseURI).href;document.head.appendChild(css);
+  googleEnginePromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('portal-google.js?v='+WORKSPACE_RELEASE,document.baseURI).href;script.onload=()=>personalGoogle()?resolve():reject(Error('GOOGLE_MODULE_UNAVAILABLE'));script.onerror=()=>reject(Error('GOOGLE_MODULE_UNAVAILABLE'));document.head.appendChild(script);});
+  googleEnginePromise.then(()=>{const params=new URLSearchParams(location.search),result=params.get('google'),feature=params.get('service');if(result&&['gmail','calendar'].includes(feature)){studio()?.navigate?.(feature==='calendar'?'calendar':'inbox');if(result!=='connected')state.error=t('No se completó la conexión. Vuelve a iniciarla desde tu sesión y revisa la cuenta y los permisos de Google.','The connection was not completed. Start it again from your session and review the Google account and permissions.');params.delete('google');params.delete('service');history.replaceState({},'',location.pathname+(params.size?'?'+params.toString():'')+location.hash);}draw();}).catch(()=>{googleEngineFailed=true;draw();});
  }
  const studio=()=>window.UMBERStudioWorkspace;
  const studioProfile=()=>state.entries.filter(e=>e.project_id===state.selected&&e.kind==='update'&&e.data?.category==='project_profile').slice().sort((a,b)=>String(b.updated_at||b.created_at||'').localeCompare(String(a.updated_at||a.created_at||'')))[0];
