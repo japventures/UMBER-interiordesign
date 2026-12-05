@@ -230,7 +230,7 @@ test('Exit closes the studio-owned dialog, disposes private caches and then call
  h.setContext({selected:null,entries:[]});h.paint();assert.ok(!h.html().includes('PRIVATE_EXIT_CLIENT'));
 });
 
-function portalIntegration(){
+function portalIntegration(extraEntries=[]){
  const d=dom();let authCallback;const c=vm.createContext({window:{},document:d.document,location:{pathname:'/es/admin/',origin:'https://example.test',hash:'',search:''},URL,URLSearchParams,AbortController,Intl,Date,atob,Blob,setTimeout,clearTimeout,console});
  for(const f of ['config.js','portal-demo-data.js','portal-service.js','portal-studio.js','portal.js'])vm.runInContext(read(f),c,{filename:f});
  const original=c.window.UMBERPortalService,realStudio=c.window.UMBERStudioWorkspace;let disposed=0;
@@ -241,6 +241,7 @@ function portalIntegration(){
   {id:'event-fixture',project_id:p.id,kind:'event',title:'Synthetic meeting',visibility:'client',status:'pending',starts_at:'2030-01-07T15:00:00Z',ends_at:'2030-01-07T16:00:00Z',data:{location:'Fixture room'},position:2},
   {id:'private-task',project_id:p.id,kind:'update',title:'PRIVATE_STUDIO_TASK',visibility:'team',status:'pending',data:{category:'task',due_date:'2030-01-10',owner:'Fixture owner'},position:3}
  ];
+ entries.push(...extraEntries);
  c.window.UMBERPortalService={...original,configured:()=>true,passwordFlow:()=>null,clearPasswordFlow(){},live:async()=>({user:{id:uid,email:'studio@example.invalid'},staff:true}),projects:async()=>[p],projectProfile:async()=>({entries:[]}),projectData:async()=>bundle(p.id,entries),
   capabilities:async()=>({atomic_project_create:false,design_reviews:false,review_families:false,project_workflow_v3:false}),client:async()=>({auth:{onAuthStateChange(fn){authCallback=fn;return {data:{subscription:{unsubscribe(){}}}};}}})};
  return {...d,P:c.window.UMBERPortal,studio:c.window.UMBERStudioWorkspace,p,disposed:()=>disposed,async click(dataset){await d.dispatch('click',d.button(dataset));},async signOut(){authCallback('SIGNED_OUT',null);await settle();}};
@@ -264,4 +265,47 @@ test('a real portal sign-out event removes studio content and its active layout 
  const before=h.disposed();await h.signOut();
  assert.ok(h.disposed()>before);assert.equal(h.bodyClasses.has('umber-studio-active'),false);
  assert.ok(h.mount.innerHTML.includes('name="password"'));assert.ok(!h.mount.innerHTML.includes('PRIVATE_STUDIO_TASK'));assert.ok(!h.mount.innerHTML.includes('us-rail'));
+});
+
+
+test('the actual Progress renderer scopes private files and updates by saved stage and keeps unassigned history',async()=>{
+ const pid='integration-project',entry=(id,kind,title,data={})=>({id,project_id:pid,kind,title,status:'pending',visibility:'team',created_at:'2030-01-03T12:00:00Z',data});
+ const extras=[
+  {...entry('stage-second','stage','PROGRESS_SECOND_STAGE'),position:2},
+  entry('progress-file-a','document','PROGRESS_STAGE_A_FILE',{stage_id:'stage-fixture'}),
+  entry('progress-file-b','document','PROGRESS_STAGE_B_FILE',{stage_id:'stage-second'}),
+  entry('progress-file-unassigned','document','PROGRESS_UNASSIGNED_FILE'),
+  entry('progress-file-orphan','document','PROGRESS_ORPHANED_FILE',{stage_id:'missing-old-stage'}),
+  entry('progress-update-a','update','PROGRESS_STAGE_A_UPDATE',{stage_id:'stage-fixture',category:'photo'}),
+  entry('progress-update-b','update','PROGRESS_STAGE_B_UPDATE',{stage_id:'stage-second',category:'photo'}),
+  entry('progress-update-unassigned','update','PROGRESS_UNASSIGNED_UPDATE',{category:'photo'}),
+  entry('progress-excluded-task','update','PROGRESS_EXCLUDED_TASK',{stage_id:'stage-fixture',category:'task'}),
+  entry('progress-excluded-profile','update','PROGRESS_EXCLUDED_PROFILE',{stage_id:'stage-fixture',category:'project_profile'}),
+  entry('progress-excluded-budget','update','PROGRESS_EXCLUDED_BUDGET',{stage_id:'stage-fixture',category:'work_budget'})
+ ];
+ const snapshot=JSON.stringify(extras),h=portalIntegration(extras);await h.P.mount('/admin');await settle();await h.click({usProject:h.p.id});await h.click({usContext:'progress'});
+ await h.click({usProgressStage:'stage-fixture'});await h.click({usProgressView:'files'});
+ assert.ok(h.mount.innerHTML.includes('PROGRESS_STAGE_A_FILE'));assert.ok(h.mount.innerHTML.includes('data-up-comment="progress-file-a"'));
+ for(const title of ['PROGRESS_STAGE_B_FILE','PROGRESS_UNASSIGNED_FILE','PROGRESS_ORPHANED_FILE','PROGRESS_STAGE_A_UPDATE'])assert.ok(!h.mount.innerHTML.includes(title),title);
+ await h.click({usProgressView:'updates'});assert.ok(h.mount.innerHTML.includes('PROGRESS_STAGE_A_UPDATE'));assert.ok(h.mount.innerHTML.includes('data-up-comment="progress-update-a"'));
+ for(const title of ['PROGRESS_STAGE_B_UPDATE','PROGRESS_UNASSIGNED_UPDATE','PROGRESS_EXCLUDED_TASK','PROGRESS_EXCLUDED_PROFILE','PROGRESS_EXCLUDED_BUDGET'])assert.ok(!h.mount.innerHTML.includes(title),title);
+ await h.click({usProgressStage:'unassigned'});assert.ok(h.mount.innerHTML.includes('PROGRESS_UNASSIGNED_UPDATE'));assert.ok(!h.mount.innerHTML.includes('PROGRESS_STAGE_A_UPDATE'));
+ await h.click({usProgressView:'files'});assert.ok(h.mount.innerHTML.includes('PROGRESS_UNASSIGNED_FILE'));assert.ok(h.mount.innerHTML.includes('PROGRESS_ORPHANED_FILE'));
+ assert.ok(!h.mount.innerHTML.includes('PROGRESS_STAGE_A_FILE'));assert.ok(!h.mount.innerHTML.includes('PROGRESS_STAGE_B_FILE'));assert.equal(JSON.stringify(extras),snapshot);
+});
+
+test('client preview after Progress removes private stage content and old studio controls stay inactive',async()=>{
+ const pid='integration-project',entry=(id,kind,title,visibility,data)=>({id,project_id:pid,kind,title,visibility,status:'pending',created_at:'2030-01-03T12:00:00Z',data:{stage_id:'stage-fixture',...data}});
+ const h=portalIntegration([
+  entry('private-progress-file','document','PRIVATE_PROGRESS_FILE','team'),
+  entry('shared-progress-file','document','SHARED_PROGRESS_FILE','client'),
+  entry('private-progress-update','update','PRIVATE_PROGRESS_UPDATE','team',{category:'photo'}),
+  entry('shared-progress-update','update','SHARED_PROGRESS_UPDATE','client',{category:'photo'})
+ ]);
+ await h.P.mount('/admin');await settle();await h.click({usProject:h.p.id});await h.click({usContext:'progress'});await h.click({usProgressStage:'stage-fixture'});await h.click({usProgressView:'updates'});
+ assert.ok(h.mount.innerHTML.includes('PRIVATE_PROGRESS_UPDATE'));
+ await h.click({upClientPreview:''});assert.ok(h.mount.innerHTML.includes('Vista previa del cliente'));assert.ok(!h.mount.innerHTML.includes('us-progress-stages'));assert.ok(!h.mount.innerHTML.includes('PRIVATE_PROGRESS_UPDATE'));assert.ok(!h.mount.innerHTML.includes('PRIVATE_PROGRESS_FILE'));
+ await h.click({usProgressStage:'stage-fixture'});await h.click({usProgressView:'files'});assert.ok(!h.mount.innerHTML.includes('PRIVATE_PROGRESS_FILE'));assert.ok(!h.mount.innerHTML.includes('us-progress-stages'));
+ await h.click({upTab:'documents'});assert.ok(h.mount.innerHTML.includes('SHARED_PROGRESS_FILE'));assert.ok(!h.mount.innerHTML.includes('PRIVATE_PROGRESS_FILE'));
+ await h.click({upTab:'updates'});assert.ok(h.mount.innerHTML.includes('SHARED_PROGRESS_UPDATE'));assert.ok(!h.mount.innerHTML.includes('PRIVATE_PROGRESS_UPDATE'));assert.ok(!h.mount.innerHTML.includes('PRIVATE_STUDIO_TASK'));
 });

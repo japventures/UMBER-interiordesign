@@ -9,6 +9,7 @@ test('project flow follows five approved stages with moodboard approval before 3
 test('stage preparation resumes after partial failure without duplicating successful stages',async()=>{
  const state={team:true,selected:'project-a',busy:false,projectError:false,mode:'live',entries:[]};let calls=0,fail=true;
  const ctx=vm.createContext({state,teamView:()=>state.team,projectFlow:flow,activeFlow:()=>flow,t:a=>a,draw(){},api:()=>({async saveEntry(row){calls++;if(fail&&calls===3)throw Error('NETWORK');return {...row,id:'stage-'+row.data.workflow_phase};}})});
+ const studioStart=src.indexOf(' const studioProjectFlow=['),studioEnd=src.indexOf(' const confirmationSources=',studioStart);vm.runInContext(src.slice(studioStart,studioEnd),ctx);
  const a=src.indexOf(' async function prepareFlow('),b=src.indexOf(' function workflowView()',a);vm.runInContext(src.slice(a,b),ctx);
  await assert.rejects(vm.runInContext('prepareFlow()',ctx),/NETWORK/);assert.equal(state.entries.length,2);fail=false;
  await vm.runInContext('prepareFlow()',ctx);assert.equal(state.entries.length,5);await vm.runInContext('prepareFlow()',ctx);assert.equal(state.entries.length,5);

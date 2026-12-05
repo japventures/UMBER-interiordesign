@@ -275,6 +275,63 @@ img.us-cover{display:block;width:100%;height:100%;object-fit:cover;object-positi
 .us-task-list :is(h3,strong){display:block;font-size:16px;line-height:1.4;font-weight:500;overflow-wrap:anywhere}
 .us-task-list :is(p,small){font-size:13px;line-height:1.5;color:var(--us-muted,#686357)}
 .us-task-list input[type="checkbox"]{margin-top:4px}
+/* Project Progress contains the stage navigation and its own tracking views. */
+.us-progress{min-width:0}
+.us-progress-heading{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+.umber-studio-active .us-shell .us-progress-heading h2{margin-top:4px;font-size:24px}
+.us-progress-heading>label{flex:0 1 260px;min-width:180px}
+.us-progress-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;align-items:start;min-width:0}
+.us-progress-stages{min-width:0;padding:16px 10px;border:1px solid var(--us-line,#dedbd2);border-radius:10px;background:#fff}
+.umber-studio-active .us-shell .us-progress-stages>h2{margin:0 8px 12px;font-size:14px;font-weight:600}
+.us-progress-stages>nav{display:grid;gap:5px}
+.us-shell .us-progress-stages button{display:grid;gap:4px;width:100%;min-width:0;min-height:48px;padding:11px 12px;border:0;border-radius:6px;background:transparent;text-align:left;overflow-wrap:anywhere;font-size:14px;line-height:1.4}
+.us-progress-stages button>small{font-size:11px;line-height:1.35}
+.us-shell .us-progress-stages button:hover{background:#f4f1eb}
+.us-shell .us-progress-stages button[aria-current="true"]{background:#eee5dc;color:var(--us-umber-dark,#664a37);box-shadow:inset 3px 0 #bea273}
+.us-progress-stages>.us-muted{padding:12px 8px;font-size:12px}
+.us-progress-main{min-width:0}
+.us-progress-views{display:flex;flex-wrap:wrap;gap:5px;min-width:0;margin:0 0 20px;padding:5px;border:1px solid var(--us-line,#dedbd2);border-radius:9px;background:#fff}
+.us-shell .us-progress-views>button{flex:1 1 100px;min-height:40px;padding:8px 12px;border:0;border-radius:5px;background:transparent;font-size:13px;color:var(--us-muted,#686357)}
+.us-shell .us-progress-views>button:hover{background:#f4f1eb}
+.us-shell .us-progress-views>button[aria-current="page"]{background:#eee5dc;color:var(--us-umber-dark,#664a37);font-weight:500}
+.us-progress-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.us-progress-metrics>div{display:grid;gap:4px;min-width:0;padding:16px;border:1px solid var(--us-line,#dedbd2);border-radius:8px;background:#fff}
+.us-progress-metrics strong{font-size:26px;font-weight:500;line-height:1.2}
+.us-progress-metrics span{font-size:12px;line-height:1.4;color:var(--us-muted,#686357)}
+.us-progress-description{display:grid;gap:14px;min-width:0;margin-bottom:20px;padding:18px;border:1px solid var(--us-line,#dedbd2);border-radius:9px;background:#fff;overflow-wrap:anywhere;font-size:14px}
+.us-progress-description>dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.us-progress-description dt{font-size:12px;color:var(--us-muted,#686357)}
+.us-progress-description dd{margin:3px 0 0;font-size:14px}
+.us-progress-description progress{width:100%;height:10px;accent-color:var(--us-olive,#626251)}
+.us-progress-description>button{justify-self:start;min-height:40px;font-size:13px}
+.us-progress-description>small{display:block}
+.us-progress-actions{margin:0 0 16px}
+.us-shell .us-progress-actions>button{min-height:42px;padding:9px 14px;font-size:13px}
+.umber-studio-active .us-shell .us-progress-task-heading{margin:20px 0 12px;font-size:15px}
+.us-progress-records{display:grid;gap:14px;min-width:0}
+.us-progress-record{display:grid;gap:10px;min-width:0;padding:18px;border:1px solid var(--us-line,#dedbd2);border-radius:9px;background:#fff;overflow-wrap:anywhere;font-size:14px}
+.us-progress-record-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.us-progress-record-heading>h3{flex:1 1 190px;min-width:0}
+.us-progress-record details{font-size:13px}
+.us-progress-record summary{cursor:pointer;min-height:36px;padding:7px 0;color:var(--us-umber-dark,#664a37)}
+.us-progress-record details p{white-space:pre-wrap}
+.us-progress-record .up-card-actions{margin:0;gap:8px}
+.us-progress-legacy>button{margin-bottom:16px;min-height:40px}
+@media(max-width:1100px){.us-progress-layout{grid-template-columns:200px minmax(0,1fr);gap:16px}}
+@media(max-width:760px){
+ .us-progress-heading{align-items:stretch;gap:12px}
+ .us-progress-heading>label{flex:1 1 100%;min-width:0}
+ .us-progress-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+ .us-progress-stages{padding:12px}
+ .us-progress-stages>nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .us-shell .us-progress-stages button{padding:10px;font-size:12px}
+ .us-progress-metrics{gap:8px}
+ .us-progress-metrics>div{padding:12px}
+ .us-progress-metrics strong{font-size:23px}
+ .us-progress-description{padding:14px}
+ .us-progress-description>dl{grid-template-columns:minmax(0,1fr)}
+ .us-progress-record{padding:14px}
+}
 /* Work: independent filters and organization, with compact grouped task rows. */
 .us-work-search{align-items:flex-end}
 .us-work-search>label{flex:1 1 320px}
