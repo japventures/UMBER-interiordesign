@@ -328,3 +328,46 @@ test('a read started before an action finishes cannot overwrite its confirmed un
  }});await h.ready();await h.thread('t1');const action=h.click('mail-mark-read');await tick();await h.thread('t2');const read=h.thread('t1');await tick();writeDone();await action;readDone();await read;
  assert.match(h.html(),/data-us-google-action="mail-mark-unread"/);assert.doesNotMatch(h.html(),/class="us-google-thread is-unread is-selected"/);
 });
+
+
+test('Inbox refresh rechecks a newly granted Gmail organization permission without another consent or mutation',async()=>{
+ let checks=0;const h=harness({routes:{status:()=>{const status=configured();status.capabilities.gmail_modify=++checks>1;return status;}}});
+ await h.ready();await h.thread('t1');assert.match(h.html(),/data-us-google-action="mail-archive"[^>]*disabled/);
+ await h.click('mail-reload');assert.equal(checks,2);assert.equal(h.calls.filter(c=>c.body.action==='gmail_list').length,2);
+ assert.doesNotMatch(h.html(),/data-us-google-action="mail-archive"[^>]*disabled/);assert.doesNotMatch(h.html(),/Enable Gmail actions in Settings/);
+ assert.equal(h.calls.filter(c=>['begin','gmail_thread_action','gmail_send'].includes(c.body.action)).length,0);h.invalidate();
+});
+test('Inbox refresh disables organization actions when the current Gmail grant no longer includes modify',async()=>{
+ let checks=0;const h=harness({routes:{status:()=>{const status=configured();status.capabilities.gmail_modify=++checks===1;return status;}}});
+ await h.ready();await h.thread('t1');assert.doesNotMatch(h.html(),/data-us-google-action="mail-archive"[^>]*disabled/);
+ await h.click('mail-reload');assert.equal(checks,2);assert.match(h.html(),/data-us-google-action="mail-archive"[^>]*disabled/);
+ await h.click('mail-archive');assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,0);h.invalidate();
+});
+test('an Inbox refresh cannot continue after an owner change while status is pending',async()=>{
+ let release,checks=0;const h=harness({routes:{status:()=>{const status=configured();status.capabilities.gmail_modify=true;return ++checks===2?new Promise(resolve=>{release=()=>resolve(status);}):status;}}});
+ await h.ready();const pending=h.click('mail-reload');await tick();assert.equal(typeof release,'function');
+ h.setUser('staff-mel');await settle();const before=h.calls.filter(c=>c.body.action==='gmail_list').length;
+ release();await pending;await settle();assert.equal(h.calls.filter(c=>c.body.action==='gmail_list').length,before);h.invalidate();
+});
+test('an Inbox refresh cannot continue in a replacement authorization epoch of the same owner',async()=>{
+ let release,checks=0,epoch=0;const h=harness({routes:{status:()=>{const status=configured();status.capabilities.gmail_modify=true;return ++checks===2?new Promise(resolve=>{release=()=>resolve(status);}):status;}}});
+ h.ctx.valid=()=>epoch===0;await h.ready();const pending=h.click('mail-reload');await tick();assert.equal(typeof release,'function');
+ epoch=1;h.setContext({valid:()=>epoch===1});await settle();const before=h.calls.filter(c=>c.body.action==='gmail_list').length;
+ release();await pending;await settle();assert.equal(h.calls.filter(c=>c.body.action==='gmail_list').length,before);h.invalidate();
+});
+
+
+test('message headers stay compact while complete addressing remains escaped and expandable',async()=>{
+ const from='"Lorena <one>" <lore@example.invalid>',to='"Design, Team" <team@example.invalid>, Ana <ana@example.invalid>, Client <client@example.invalid>';
+ const h=harness({routes:{gmail_thread:()=>({thread:{id:'t1',subject:'Compact thread',messages:[{id:'old',from:'Melissa <mel@example.invalid>',to:'Ana <ana@example.invalid>',date:'2026-11-20T23:14:00Z',body:'Previous message'},{id:'latest',from,to,cc:'Vendor <vendor@example.invalid>',bcc:'Blind <blind@example.invalid>',date:'2026-12-04T23:30:00Z',body:'Latest message'}]}})}});
+ await h.ready();await h.thread('t1');const html=h.html(),headers=[...html.matchAll(/<details class="us-google-message" (open)?><summary class="us-mail-message-summary">([\s\S]*?)<\/summary>/g)];
+ assert.equal(headers.length,2);assert.equal(headers[0][1],undefined);assert.equal(headers[1][1],'open');
+ const visible=headers[1][2].replace(/<[^>]+>/g,'');assert.match(visible,/Lorena &lt;one&gt;/);assert.match(visible,/To: Design, Team, Ana · \+1 more/);assert.doesNotMatch(visible,/@example.invalid/);
+ assert.match(html,/<details class="us-mail-message-metadata"><summary>View recipients and details<\/summary>/);assert.match(html,/&quot;Design, Team&quot; &lt;team@example.invalid&gt;, Ana &lt;ana@example.invalid&gt;, Client &lt;client@example.invalid&gt;/);
+ assert.equal((html.match(/<dt>CC<\/dt>/g)||[]).length,1);assert.equal((html.match(/<dt>BCC<\/dt>/g)||[]).length,1);assert.match(html,/<dd>Blind &lt;blind@example.invalid&gt;<\/dd>/);assert.doesNotMatch(html,/<one>/);
+ assert.equal(h.calls.filter(c=>['gmail_thread_action','gmail_send','begin'].includes(c.body.action)).length,0);h.invalidate();
+});
+test('shared compact headers omit blind-copy addresses while preserving the separate internal wall',async()=>{
+ const h=harness({collaborationRoutes:{open:()=>{const d=discussionFixture();d.discussion.thread.messages[0].bcc='Private <blind@example.invalid>';return d;}}});
+ await h.ready();await h.folder('shared');await h.discussion('d1');assert.match(h.html(),/us-mail-message-summary/);assert.match(h.html(),/Internal discussion/);assert.match(h.html(),/Read-only shared copy/);assert.doesNotMatch(h.html(),/blind@example.invalid|<dt>BCC<\/dt>/);h.invalidate();
+});

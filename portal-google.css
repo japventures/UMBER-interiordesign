@@ -1,5 +1,5 @@
 /* Personal Gmail and Google Calendar views inside the authenticated studio. */
-.us-google-connections,.us-google-private-note,.us-google-mail-header,.us-google-inbox,.us-google-error,.us-google-notice,.us-google-warning{box-sizing:border-box;min-width:0}
+.us-google-connections,.us-google-private-note,.us-google-inbox,.us-google-error,.us-google-notice,.us-google-warning{box-sizing:border-box;min-width:0}
 .us-google-connections{padding:20px;border:1px solid #dfe3de;border-radius:12px;background:#fff;margin:0 0 20px;color:#393d3d;font:400 14px/1.5 Arial,Helvetica,sans-serif}
 .us-google-connections.is-compact{margin:0 0 16px;padding:14px 18px;border-radius:10px}
 .us-google-connection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -24,10 +24,6 @@
 .us-google-warning{border-color:#d7c69e;background:#faf6e8;color:#6b592d}
 .us-google-warning p{margin:7px 0 0!important;font-size:13px;line-height:1.5}
 .us-google-muted{color:#6b736d;font-size:12px!important;line-height:1.55}
-.us-google-mail-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
-.us-google-mail-header>div:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:7px 14px;min-width:0}
-.us-google-mail-header small{color:#66716e;overflow-wrap:anywhere}
-.us-google-mail-header .us-google-inline-actions{margin-top:0}
 .us-google-inbox{display:grid;grid-template-columns:148px minmax(260px,340px) minmax(0,1fr);border:1px solid #dde3df;border-radius:14px;min-height:62dvh;background:#fff;overflow:hidden;font:400 14px/1.5 Arial,Helvetica,sans-serif}
 .us-google-folders{background:#f7f8f4;padding:16px 10px;border-right:1px solid #e0e5df;min-width:0}
 .us-google-folders nav{display:grid;gap:4px;align-items:stretch;width:100%}
@@ -81,15 +77,12 @@
 .us-google-form button:disabled,.us-google-connections button:disabled{cursor:default;opacity:.5}
 @media(max-width:1200px){.us-google-inbox{grid-template-columns:124px minmax(230px,300px) minmax(0,1fr)}.us-google-reader{padding:18px}.us-google-thread{padding:13px}}
 @media(max-width:1000px){.us-google-inbox{grid-template-columns:minmax(230px,320px) minmax(0,1fr)}.us-google-folders{grid-column:1/-1;border-right:0;border-bottom:1px solid #e0e5df;padding:9px 14px}.us-google-folders nav{display:flex;gap:6px;flex-wrap:wrap}.us-google-folders nav>button{width:auto;min-height:36px;padding:8px 18px}.us-google-folders p{margin:6px 8px 2px!important}.us-google-reader,.us-google-thread-list{max-height:64dvh}.us-google-connection-grid{grid-template-columns:minmax(0,1fr);gap:13px}}
-@media(max-width:700px){.us-google-connections,.us-google-private-note{padding:16px}.us-google-connections.is-compact{padding:13px}.us-google-inbox{display:flex;flex-direction:column;border-radius:10px}.us-google-thread-list{width:100%;max-height:42dvh;border-right:0;border-bottom:1px solid #e1e5e0}.us-google-reader{width:100%;max-height:none;min-height:220px;padding:18px}.us-google-reader-heading{gap:10px}.us-google-reader-heading h2{font-size:18px!important}.us-google-mail-header{align-items:flex-start}.us-google-mail-header .us-google-inline-actions{gap:6px}.us-google-date-fields{grid-template-columns:minmax(0,1fr)}.us-google-form dl,.us-google-event-details dl{grid-template-columns:minmax(0,1fr);gap:4px}.us-google-form dd,.us-google-event-details dd{margin-bottom:9px}.us-google-setup{padding:11px}.us-google-connection{gap:7px 10px}.us-google-form .us-google-inline-actions{align-items:stretch}.us-google-form .us-google-inline-actions>button{flex:1 1 auto}.us-google-message summary>span{display:block}.us-google-message summary small{display:block;margin-top:3px}}
+@media(max-width:700px){.us-google-connections,.us-google-private-note{padding:16px}.us-google-connections.is-compact{padding:13px}.us-google-inbox{display:flex;flex-direction:column;border-radius:10px}.us-google-thread-list{width:100%;max-height:42dvh;border-right:0;border-bottom:1px solid #e1e5e0}.us-google-reader{width:100%;max-height:none;min-height:220px;padding:18px}.us-google-reader-heading{gap:10px}.us-google-reader-heading h2{font-size:18px!important}.us-google-date-fields{grid-template-columns:minmax(0,1fr)}.us-google-form dl,.us-google-event-details dl{grid-template-columns:minmax(0,1fr);gap:4px}.us-google-form dd,.us-google-event-details dd{margin-bottom:9px}.us-google-setup{padding:11px}.us-google-connection{gap:7px 10px}.us-google-form .us-google-inline-actions{align-items:stretch}.us-google-form .us-google-inline-actions>button{flex:1 1 auto}.us-google-message summary>span{display:block}.us-google-message summary small{display:block;margin-top:3px}}
 @media(prefers-reduced-motion:reduce){.us-google-inbox *{scroll-behavior:auto!important}}
 
 /* Inbox: personal mail, explicitly shared conversations and internal comments. */
 .us-google-inbox{grid-template-columns:190px minmax(270px,330px) minmax(0,1fr);height:calc(100dvh - 178px);min-height:440px;max-height:1000px;border-radius:12px}
 .us-google-folders{padding:18px 12px;overflow:auto}
-.us-mail-mailbox{display:grid;gap:5px;padding:0 10px 18px;margin-bottom:10px;border-bottom:1px solid #e1e5df}
-.us-mail-mailbox>span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7b827b}
-.us-mail-mailbox>strong{font-size:12px;font-weight:500;color:#3b5048;overflow-wrap:anywhere}
 .us-google-folders nav>button{border-radius:7px;padding:10px 12px}
 .us-google-folders nav>button[aria-current=page]{background:#e1ebe6;box-shadow:inset 2px 0 #8c674e}
 .us-google-folders p{margin-top:25px!important}
@@ -157,8 +150,8 @@
 .us-mail-participant-options strong{font-weight:500;font-size:13px}
 .us-mail-participant-options small{font-size:11px;color:#778174;overflow-wrap:anywhere}
 @media(max-width:1200px){.us-google-inbox{grid-template-columns:160px minmax(240px,290px) minmax(0,1fr)}.us-mail-external{padding:15px}.us-google-reader{padding:16px}.us-mail-note-form{bottom:-16px}}
-@media(max-width:1000px){.us-google-inbox{grid-template-columns:minmax(250px,310px) minmax(0,1fr);height:calc(100dvh - 178px)}.us-google-folders{display:flex;align-items:center;gap:14px;grid-column:1/-1;padding:10px 13px;overflow:visible}.us-mail-mailbox{max-width:180px;flex:none;padding:0 12px 0 0;margin:0;border-bottom:0;border-right:1px solid #e1e5df}.us-google-folders nav{flex:1;display:flex;flex-wrap:wrap}.us-google-folders nav>button{padding:7px 10px;min-height:34px;font-size:11px}.us-google-folders p{display:none}.us-google-thread-list,.us-google-reader{height:auto;min-height:0;max-height:none}.us-mail-note-actions{align-items:stretch}.us-mail-note-submit{flex:1}}
-@media(max-width:700px){.us-google-inbox{display:flex;height:auto;max-height:none;min-height:0;border-radius:9px}.us-google-folders{display:block;padding:10px}.us-mail-mailbox{display:none}.us-google-folders nav{display:flex;overflow:auto;flex-wrap:nowrap;gap:4px}.us-google-folders nav>button{flex:none;white-space:nowrap}.us-google-thread-list{max-height:68dvh}.us-google-inbox:not(.is-reading)>.us-google-reader{display:none}.us-google-inbox.is-reading>.us-google-folders,.us-google-inbox.is-reading>.us-google-thread-list{display:none}.us-google-inbox.is-reading>.us-google-reader{display:block;width:100%;min-height:420px;height:calc(100dvh - 162px);max-height:none;overflow:auto;padding:14px}.us-mail-back{display:inline-block;margin-bottom:10px}.us-google-reader-heading{flex-wrap:wrap;margin-bottom:12px}.us-google-reader-heading h2{font-size:18px!important}.us-google-reader-heading>.up-secondary{min-height:34px;padding:7px 10px}.us-mail-external{padding:14px}.us-mail-wall{padding:14px;margin-top:16px}.us-mail-note-form{bottom:-14px;margin:14px -14px -14px;padding:12px 14px}.us-mail-note-actions{display:grid;grid-template-columns:minmax(0,1fr)}.us-mail-note-submit{width:100%}.us-mail-mention-select select{width:100%}.us-mail-mention-picker>button{align-items:flex-start;flex-direction:column;gap:2px}.us-google-mail-header .us-google-inline-actions{width:100%}.us-google-mail-header .us-google-inline-actions>.up-secondary,.us-google-mail-header .us-google-inline-actions>.up-primary{padding:7px 9px;font-size:11px}}
+@media(max-width:1000px){.us-google-inbox{grid-template-columns:minmax(250px,310px) minmax(0,1fr);height:calc(100dvh - 178px)}.us-google-folders{display:flex;align-items:center;gap:14px;grid-column:1/-1;padding:10px 13px;overflow:visible}.us-google-folders nav{flex:1;display:flex;flex-wrap:wrap}.us-google-folders nav>button{padding:7px 10px;min-height:34px;font-size:11px}.us-google-folders p{display:none}.us-google-thread-list,.us-google-reader{height:auto;min-height:0;max-height:none}.us-mail-note-actions{align-items:stretch}.us-mail-note-submit{flex:1}}
+@media(max-width:700px){.us-google-inbox{display:flex;height:auto;max-height:none;min-height:0;border-radius:9px}.us-google-folders{display:block;padding:10px}.us-google-folders nav{display:flex;overflow:auto;flex-wrap:nowrap;gap:4px}.us-google-folders nav>button{flex:none;white-space:nowrap}.us-google-thread-list{max-height:68dvh}.us-google-inbox:not(.is-reading)>.us-google-reader{display:none}.us-google-inbox.is-reading>.us-google-folders,.us-google-inbox.is-reading>.us-google-thread-list{display:none}.us-google-inbox.is-reading>.us-google-reader{display:block;width:100%;min-height:420px;height:calc(100dvh - 162px);max-height:none;overflow:auto;padding:14px}.us-mail-back{display:inline-block;margin-bottom:10px}.us-google-reader-heading{flex-wrap:wrap;margin-bottom:12px}.us-google-reader-heading h2{font-size:18px!important}.us-google-reader-heading>.up-secondary{min-height:34px;padding:7px 10px}.us-mail-external{padding:14px}.us-mail-wall{padding:14px;margin-top:16px}.us-mail-note-form{bottom:-14px;margin:14px -14px -14px;padding:12px 14px}.us-mail-note-actions{display:grid;grid-template-columns:minmax(0,1fr)}.us-mail-note-submit{width:100%}.us-mail-mention-select select{width:100%}.us-mail-mention-picker>button{align-items:flex-start;flex-direction:column;gap:2px}}
 
 .us-mail-comment>header{height:auto!important;max-width:none!important}
 .us-mail-wall-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px}
@@ -285,4 +278,31 @@
 }
 @media(prefers-reduced-motion:reduce){
  .us-shell .us-google-thread-list .us-google-thread{transition:none}
+}
+
+/* Compact message headers; full addressing stays available on demand. */
+.us-mail-external .us-google-message{padding:6px 0}
+.us-google-message>.us-mail-message-summary{display:flex;align-items:center;gap:8px;min-width:0;min-height:30px;margin:0;padding:3px 0;list-style:none;font:400 11px/1.35 Arial,Helvetica,sans-serif}
+.us-google-message>.us-mail-message-summary::-webkit-details-marker{display:none}
+.us-google-message>.us-mail-message-summary::after{content:none}
+.us-google-message>.us-mail-message-summary>.us-mail-message-sender{flex:0 1 32%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600}
+.us-google-message>.us-mail-message-summary>.us-mail-message-recipients{display:block;flex:1 1 110px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#737c76;font-size:11px}
+.us-mail-message-time{flex:0 0 auto;color:#737c76;font-size:10px;white-space:nowrap}
+.us-mail-message-toggle{flex:0 0 10px;text-align:center;color:#737c76;font-size:16px;line-height:1;transform:rotate(0)}
+.us-google-message[open]>.us-mail-message-summary>.us-mail-message-toggle{transform:rotate(90deg)}
+.us-google-message>.us-mail-message-metadata{margin:2px 0 8px;padding:0;border:0}
+.us-google-message>.us-mail-message-metadata>summary{margin:0;padding:2px 0;min-height:0;list-style:none;font:400 10px/1.4 Arial,Helvetica,sans-serif;color:#738178;cursor:pointer}
+.us-google-message>.us-mail-message-metadata>summary::-webkit-details-marker{display:none}
+.us-google-message>.us-mail-message-metadata>summary::after{content:none}
+.us-google-message>.us-mail-message-metadata>summary::before{content:"›";display:inline-block;width:10px;font-size:12px}
+.us-google-message>.us-mail-message-metadata[open]>summary::before{transform:rotate(90deg)}
+.us-mail-message-fields{display:grid;grid-template-columns:42px minmax(0,1fr);gap:3px 8px;min-width:0;margin:6px 0 8px;font:400 11px/1.45 Arial,Helvetica,sans-serif}
+.us-mail-message-fields>dt{color:#79817c}
+.us-mail-message-fields>dd{min-width:0;margin:0;color:#4e5952;overflow-wrap:anywhere}
+.us-mail-external .us-google-message>pre{margin:10px 0 6px}
+@media(max-width:700px){
+ .us-google-message>.us-mail-message-summary{gap:5px;min-height:30px}
+ .us-google-message>.us-mail-message-summary>.us-mail-message-sender{flex-basis:30%;font-size:11px}
+ .us-google-message>.us-mail-message-summary>.us-mail-message-recipients{flex-basis:60px;font-size:10px}
+ .us-mail-message-time{font-size:9px}
 }

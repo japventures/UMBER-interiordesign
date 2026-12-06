@@ -662,4 +662,19 @@ img.us-cover{display:block;width:100%;height:100%;object-fit:cover;object-positi
 .us-brand{border:0;background:transparent;cursor:pointer;font:inherit}
 
 /* Give the three-column inbox the available workspace width. */
-.us-content-inbox{max-width:none;min-height:calc(100dvh - 76px);padding:20px clamp(14px,2vw,28px) 24px}
+.us-content-inbox{max-width:none;min-height:calc(100dvh - 76px);padding:20px clamp(14px,2vw,28px) 24px 0}
+
+/* Inbox uses the global header for its account and mailbox controls. */
+.us-inbox-topbar{flex-wrap:wrap;column-gap:24px;row-gap:12px}
+.us-inbox-topbar>.us-breadcrumb{flex:0 0 auto}
+.us-top-actions.us-inbox-header-slot{flex:1 1 480px;justify-content:space-between;gap:12px 20px}
+.us-inbox-account{flex:1 1 200px;min-width:0;color:var(--us-muted,#686357);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.us-inbox-header-slot>.us-google-inline-actions{flex:0 1 auto;justify-content:flex-end;gap:8px;margin:0 0 0 auto}
+@media(min-width:1001px){.us-content-inbox .us-google-inbox{height:calc(100dvh - 120px)}}
+@media(min-width:701px) and (max-width:1000px){.us-content-inbox .us-google-inbox{height:calc(100dvh - 164px)}}
+@media(max-width:700px){
+ .us-top-actions.us-inbox-header-slot{flex-basis:100%;gap:10px}
+ .us-inbox-account{flex-basis:100%}
+ .us-inbox-header-slot>.us-google-inline-actions{justify-content:flex-start;margin-left:0}
+ .us-inbox-header-slot>.us-google-inline-actions>button{min-height:36px;padding:7px 10px;font-size:12px}
+}
