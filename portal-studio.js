@@ -19,7 +19,13 @@ window.UMBERStudioWorkspace=(()=>{
  let ui=fresh();
  const tr=(a,b)=>current?.lang==='en'?b:a;
  const personalGoogle=()=>window.UMBERGoogleWorkspace;
- const googleContext=ctx=>ctx?{...ctx,valid:ctx.googleValid||ctx.valid,guestSuggestions:calendarGuestSuggestions(ctx)}:ctx;
+ const googleContext=ctx=>{
+  if(!ctx)return ctx;const ticket=generation,who=identity,guard=ctx.googleValid||ctx.valid;
+  return {...ctx,valid:guard,guestSuggestions:calendarGuestSuggestions(ctx),openSettings(){
+   if(ticket!==generation||who!==identity||current?.user?.id!==ctx.user?.id||!valid()||typeof guard!=='function'||!guard())return;
+   ownedDialog?.close?.();navigate('settings');redraw();
+  }};
+ };
  const valid=()=>!!current&&typeof current.valid==='function'&&current.valid()&&!!current.user?.id;
  const projectName=id=>id==='google-personal'?tr('Mi Google Calendar','My Google Calendar'):current?.projects?.find(p=>p.id===id)?.name||tr('Proyecto','Project');
  const approvedIds=()=>new Set((current?.projects||[]).map(p=>p.id));

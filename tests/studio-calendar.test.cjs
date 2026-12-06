@@ -50,3 +50,15 @@ test('Google connection management stays in Settings and profile initials show A
  assert.match(h.html(),/>APC<\/button>/);
  assert.equal(h.calls.created.length,0);
 });
+
+test('Inbox Settings callback navigates only for the current authorized owner',async()=>{
+ let seen;
+ const google={calendarRows(){return [];},renderCalendarStatus(ctx){seen=ctx;return '';},renderInbox(ctx){seen=ctx;return '<p>Inbox fixture</p>';}};
+ const h=await harness({google});
+ const first=seen;assert.equal(typeof first.openSettings,'function');
+ first.openSettings();assert.match(h.html(),/>Settings<\/h1>/);assert.deepEqual(h.calls.created,[]);
+ h.studio.navigate('inbox');h.ctx.redraw();const stale=seen;
+ h.ctx.user={id:'replacement-owner',email:'replacement@example.invalid'};h.ctx.redraw();
+ h.studio.navigate('inbox');h.ctx.redraw();const before=h.html();stale.openSettings();assert.equal(h.html(),before);
+ const latest=seen;h.invalidate();assert.doesNotThrow(()=>latest.openSettings());
+});

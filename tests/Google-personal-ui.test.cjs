@@ -214,3 +214,117 @@ test('An owner without Gmail can open Shared conversations and revoke participan
  const changed=h.collaborationCalls.find(c=>c.body.action==='participants');assert.deepEqual(changed.body.participant_ids,[]);assert.match(h.html(),/Participants updated/);
  assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread'||c.body.action==='gmail_send').length,0);h.invalidate();
 });
+
+
+// Gmail mailbox actions use synthetic provider state; no live network is available.
+const modifyStatus=()=>{const s=configured();s.capabilities.gmail_modify=true;return s;};
+const actionReply=(body,flags={})=>({ok:true,thread_id:body.thread_id,operation:body.operation,unread:body.operation!=='mark_read',in_inbox:!['archive','restore'].includes(body.operation),trashed:body.operation==='trash',...flags});
+function actionHarness({routes={},...options}={}){
+ return harness({status:modifyStatus(),...options,routes:{
+  gmail_list:()=>({threads:[{id:'t1',subject:'First message',from:'First <first@example.invalid>',snippet:'First snippet',unread:true,in_inbox:true,trashed:false},{id:'t2',subject:'Second message',from:'Second <second@example.invalid>',snippet:'Second snippet',unread:false,in_inbox:true,trashed:false}],next_page_token:null}),
+  gmail_thread:body=>({thread:{id:body.thread_id,subject:body.thread_id==='t1'?'First message':'Second message',unread:body.thread_id==='t1',in_inbox:true,trashed:false,can_reply:true,messages:[{id:'m-'+body.thread_id,from:'Client <client@example.invalid>',to:'ana@example.invalid',body:'BODY_'+body.thread_id,attachment_count:0}]}}),
+  gmail_thread_action:body=>actionReply(body),...routes
+ }});
+}
+function trashValues(h){return {thread_id:h.dialog.html.match(/name="thread_id" value="([^"]+)"/)[1],action_key:h.dialog.html.match(/name="action_key" value="([^"]+)"/)[1],confirmed:'on'};}
+test('mail action toolbar and unread marker render without modifying a thread on open',async()=>{
+ const h=actionHarness();await h.ready();await h.thread('t1');
+ assert.match(h.html(),/role="toolbar" aria-label="Conversation actions"/);
+ for(const action of ['mail-archive','mail-mark-read','mail-trash','mail-menu'])assert.match(h.html(),new RegExp('data-us-google-action="'+action+'"'));
+ assert.match(h.html(),/us-google-thread is-unread is-selected/);assert.match(h.html(),/us-mail-unread-marker/);
+ assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,0);
+ await h.click('mail-menu');assert.match(h.html(),/role="menu"/);assert.match(h.html(),/role="menuitem".*Open Gmail/);
+ assert.doesNotMatch(h.html(),/Ask AI|Merge|Resend|mail-delete/);
+ await h.click('reply');assert.doesNotMatch(h.html(),/role="menu"/);assert.match(h.dialog.html,/data-us-google-form="mail-draft"/);
+});
+test('read and unread are explicit confirmed idempotent actions and update flags only after success',async()=>{
+ const h=actionHarness();await h.ready();await h.thread('t1');await h.click('mail-mark-read');
+ let writes=h.calls.filter(c=>c.body.action==='gmail_thread_action');assert.equal(writes.length,1);
+ assert.equal(writes[0].body.operation,'mark_read');assert.equal(writes[0].body.confirmed,true);assert.equal(writes[0].body.thread_id,'t1');assert.match(writes[0].body.idempotency_key,/^00000000-0000-4000-8000-/);
+ assert.match(h.html(),/data-us-google-thread="t1"/);assert.match(h.html(),/data-us-google-action="mail-mark-unread"/);assert.doesNotMatch(h.html(),/class="us-google-thread is-unread is-selected"/);
+ await h.click('mail-mark-unread');writes=h.calls.filter(c=>c.body.action==='gmail_thread_action');assert.equal(writes.length,2);assert.notEqual(writes[0].body.idempotency_key,writes[1].body.idempotency_key);assert.match(h.html(),/class="us-google-thread is-unread is-selected"/);
+ assert.equal(h.calls.filter(c=>c.body.action==='gmail_send').length,0);
+});
+test('archive removes only the Inbox row and never removes an archived item from All mail',async()=>{
+ const h=actionHarness();await h.ready();await h.thread('t1');await h.click('mail-archive');
+ assert.doesNotMatch(h.html(),/data-us-google-thread="t1"|BODY_t1/);assert.match(h.html(),/data-us-google-thread="t2"/);
+ await h.folder('all');assert.equal(h.calls.filter(c=>c.body.action==='gmail_list').at(-1).body.folder,'all');await h.thread('t1');await h.click('mail-archive');assert.match(h.html(),/data-us-google-thread="t1"/);assert.match(h.html(),/BODY_t1/);
+});
+test('Trash requires its own bound confirmation and offers a reversible restore route',async()=>{
+ const h=actionHarness();await h.ready();await h.thread('t1');await h.click('mail-trash');
+ assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,0);assert.match(h.dialog.html,/Shared copies and internal comments remain/);
+ const values=trashValues(h);await h.submit('mail-trash',{...values,confirmed:''});assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,0);
+ await h.submit('mail-trash',values);const write=h.calls.find(c=>c.body.action==='gmail_thread_action').body;assert.equal(write.operation,'trash');assert.equal(write.confirmed,true);assert.doesNotMatch(h.html(),/data-us-google-thread="t1"|BODY_t1/);assert.match(h.html(),/Moved to trash/);
+});
+test('a stale Trash confirmation cannot trash a different reader or a new owner',async()=>{
+ const h=actionHarness();await h.ready();await h.thread('t1');await h.click('mail-trash');const values=trashValues(h),form=h.form('mail-trash',values);
+ await h.thread('t2');await h.rawSubmit(form);assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,0);assert.match(h.html(),/BODY_t2/);
+ await h.click('mail-trash');const second=h.form('mail-trash',trashValues(h));h.setUser('staff-mel');await h.rawSubmit(second);assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,0);
+});
+test('restore removes the row from Trash without claiming it was moved to Inbox',async()=>{
+ const h=actionHarness({routes:{gmail_thread:body=>({thread:{id:body.thread_id,subject:'Trashed message',unread:true,in_inbox:false,trashed:true,can_reply:true,messages:[{id:'m1',from:'x@example.invalid',to:'ana@example.invalid',body:'In trash'}]}})}});
+ await h.ready();await h.folder('trash');assert.equal(h.calls.filter(c=>c.body.action==='gmail_list').at(-1).body.folder,'trash');await h.thread('t1');assert.match(h.html(),/data-us-google-action="mail-restore"/);assert.doesNotMatch(h.html(),/data-us-google-action="mail-trash"/);
+ await h.click('mail-restore');assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').at(-1).body.operation,'restore');assert.doesNotMatch(h.html(),/data-us-google-thread="t1"|In trash/);assert.match(h.html(),/Restored from trash: Trashed message/);
+});
+test('missing modify permission disables actions and routes upgrade explicitly through Settings',async()=>{
+ let settings=0;const status=modifyStatus();status.capabilities.gmail_modify=false;
+ const h=actionHarness({status});h.setContext({openSettings(){settings++;}});await h.ready();await h.thread('t1');
+ assert.match(h.html(),/data-us-google-action="mail-archive"[^>]*disabled/);await h.click('mail-archive');assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,0);assert.match(h.html(),/Enable Gmail actions in Settings/);
+ await h.click('mail-settings');assert.equal(settings,1);await h.click('connect-modify');assert.equal(settings,2);assert.equal(h.calls.filter(c=>c.body.action==='begin').length,0);
+ h.setSurface('connections');assert.match(h.html(),/Enable Gmail actions/);await h.click('connect-modify');const begin=h.calls.find(c=>c.body.action==='begin');assert.equal(begin.body.service,'gmail');assert.equal(begin.body.gmail_modify,true);assert.equal(h.redirects.length,1);
+});
+test('shared copies never expose or execute Gmail mailbox mutations',async()=>{
+ const h=actionHarness({collaborationRoutes:{}});await h.ready();await h.folder('shared');await h.discussion('d1');
+ assert.match(h.html(),/Read-only shared copy/);assert.doesNotMatch(h.html(),/data-us-google-action="mail-(?:archive|mark-read|mark-unread|trash|restore|menu)"/);
+ for(const action of ['mail-archive','mail-mark-read','mail-mark-unread','mail-trash','mail-restore'])await h.click(action);
+ assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,0);
+});
+test('a late action changes only its target row and cannot close a newer reader',async()=>{
+ let release;const h=actionHarness({routes:{gmail_thread_action:body=>new Promise(resolve=>{release=()=>resolve(actionReply(body));})}});await h.ready();await h.thread('t1');
+ const operation=h.click('mail-archive');await tick();await h.thread('t2');release();await operation;
+ assert.match(h.html(),/BODY_t2/);assert.doesNotMatch(h.html(),/BODY_t1|data-us-google-thread="t1"/);assert.match(h.html(),/data-us-google-thread="t2"/);
+});
+test('a late action result is discarded after a mailbox owner change',async()=>{
+ let release;const h=actionHarness({routes:{gmail_thread_action:body=>new Promise(resolve=>{release=()=>resolve(actionReply(body));})}});await h.ready();await h.thread('t1');
+ const operation=h.click('mail-archive');await tick();h.setUser('staff-mel');release();await operation;
+ assert.doesNotMatch(h.html(),/Archived:|BODY_t1/);assert.ok(h.calls.find(c=>c.body.action==='gmail_thread_action').signal.aborted);
+});
+test('uncertain Gmail action results block repeats, compose and reply until manual acknowledgement',async()=>{
+ const h=actionHarness({routes:{gmail_thread_action:()=>{throw Error('OPERATION_UNCERTAIN');}}});await h.ready();await h.thread('t1');await h.click('mail-archive');
+ assert.match(h.html(),/Result awaiting confirmation|This Gmail action will not be repeated automatically/);assert.match(h.html(),/data-us-google-thread="t1"/);
+ await h.click('mail-mark-read');await h.click('reply');await h.click('compose');assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,1);assert.equal(h.calls.filter(c=>c.body.action==='gmail_send').length,0);assert.doesNotMatch(h.dialog.html,/data-us-google-form="mail-draft"/);
+ await h.click('acknowledge');await h.submit('acknowledge',{confirmed:'on'});assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,1);assert.doesNotMatch(h.html(),/Result awaiting confirmation/);
+});
+test('an AbortError during an authorized write stays uncertain instead of re-enabling mutations',async()=>{
+ const h=actionHarness({routes:{gmail_thread_action:()=>{throw Object.assign(Error('aborted after POST'),{name:'AbortError'});}}});await h.ready();await h.thread('t1');await h.click('mail-archive');await h.click('mail-mark-read');
+ assert.match(h.html(),/This Gmail action will not be repeated automatically/);assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,1);
+});
+test('definitive provider permission failures do not change rows or create false success',async()=>{
+ const h=actionHarness({routes:{gmail_thread_action:()=>{throw Object.assign(Error('GOOGLE_GMAIL_MODIFY_REQUIRED'),{code:'GOOGLE_GMAIL_MODIFY_REQUIRED',status:403});}}});await h.ready();await h.thread('t1');await h.click('mail-mark-read');
+ assert.match(h.html(),/data-us-google-thread="t1"/);assert.match(h.html(),/us-google-thread is-unread is-selected/);assert.match(h.html(),/Authorize Gmail actions from Settings/);assert.doesNotMatch(h.html(),/Marked as read:|Result awaiting confirmation/);
+ await h.click('mail-trash');assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,1);
+});
+test('mismatched or contradictory success payloads stay uncertain and preserve the row',async()=>{
+ for(const flags of [{thread_id:'other'},{operation:'trash'},{ok:false},{in_inbox:true}]){
+  const h=actionHarness({routes:{gmail_thread_action:body=>({...actionReply(body),...flags})}});await h.ready();await h.thread('t1');await h.click('mail-archive');assert.match(h.html(),/Result awaiting confirmation/);assert.match(h.html(),/data-us-google-thread="t1"/);assert.doesNotMatch(h.html(),/Archived: First message/);h.invalidate();
+ }
+});
+test('concurrent toolbar clicks do not issue multiple writes',async()=>{
+ let release;const h=actionHarness({routes:{gmail_thread_action:body=>new Promise(resolve=>{release=()=>resolve(actionReply(body));})}});await h.ready();await h.thread('t1');
+ const operation=h.click('mail-mark-read');await tick();await h.click('mail-mark-unread');await h.click('mail-trash');assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,1);release();await operation;
+ assert.match(h.html(),/Marked as read: First message/);
+});
+
+test('a same-owner authorization epoch change retains an in-flight action as uncertain',async()=>{
+ let release,epoch=0;const h=actionHarness({routes:{gmail_thread_action:body=>new Promise(resolve=>{release=()=>resolve(actionReply(body));})}});h.ctx.valid=()=>epoch===0;await h.ready();await h.thread('t1');
+ const operation=h.click('mail-archive');await tick();epoch=1;h.setContext({valid:()=>epoch===1});release();await operation;
+ assert.match(h.html(),/This Gmail action will not be repeated automatically/);assert.doesNotMatch(h.html(),/Archived: First message/);
+ await h.click('mail-mark-read');assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,1);
+});
+test('a read started before an action finishes cannot overwrite its confirmed unread flag',async()=>{
+ let writeDone,readDone,t1Reads=0;const h=actionHarness({routes:{
+  gmail_thread:body=>{const thread={id:body.thread_id,subject:'Message '+body.thread_id,unread:true,in_inbox:true,trashed:false,can_reply:true,messages:[{id:'m-'+body.thread_id,from:'c@example.invalid',to:'ana@example.invalid',body:'BODY_'+body.thread_id}]};if(body.thread_id==='t1'&&++t1Reads>1)return new Promise(resolve=>{readDone=()=>resolve({thread});});return {thread};},
+  gmail_thread_action:body=>new Promise(resolve=>{writeDone=()=>resolve(actionReply(body));})
+ }});await h.ready();await h.thread('t1');const action=h.click('mail-mark-read');await tick();await h.thread('t2');const read=h.thread('t1');await tick();writeDone();await action;readDone();await read;
+ assert.match(h.html(),/data-us-google-action="mail-mark-unread"/);assert.doesNotMatch(h.html(),/class="us-google-thread is-unread is-selected"/);
+});
