@@ -12,9 +12,9 @@ function discussionFixture({id='d1',actor='staff-ana',threadId='t1',participants
 
 const range={time_min:'2026-12-01T00:00:00Z',time_max:'2027-01-01T00:00:00Z'};
 function harness({surface='inbox',mode='live',routes={},status=configured(),collaborationRoutes=null}={}){
- const listeners=new Map(),calls=[],collaborationCalls=[],dialogs=[],redirects=[],mount={innerHTML:''};let live=true,sequence=0,closed=0,ctx;
+ const listeners=new Map(),calls=[],collaborationCalls=[],dialogs=[],redirects=[],mount={innerHTML:''};let live=true,sequence=0,closed=0,ctx,noteDom=null;
  const dialog={dataset:{},listeners:[],html:'',addEventListener(type,f){if(type==='close')this.listeners.push(f);},close(){closed++;const list=this.listeners.splice(0);for(const f of list)f();},contains(node){return node?.parentDialog===this;}};
- const document={addEventListener(type,fn){if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn);},getElementById(id){return id==='up-dialog'?dialog:id==='umber-portal'?mount:null;},querySelector(){return null;}};
+ const document={addEventListener(type,fn){if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn);},getElementById(id){return id==='up-dialog'?dialog:id==='umber-portal'?mount:null;},body:{},activeElement:null,querySelector(selector){return selector==='[data-us-google-form="internal-comment"]'?noteDom:null;}};
  const defaults={
  status:()=>clone(status),
  gmail_list:()=>({threads:[{id:'t1',subject:'Subject <script>',from:'Client <client@example.invalid>',snippet:'<img src=x onerror=bad>',date:'2026-12-05T18:00:00Z',unread:true}],next_page_token:null}),
@@ -30,7 +30,7 @@ function harness({surface='inbox',mode='live',routes={},status=configured(),coll
  };
  const c={window:{location:{assign(url){redirects.push(url);}}},document,URL,AbortController,Intl,Date,crypto:{randomUUID(){return '00000000-0000-4000-8000-'+String(++sequence).padStart(12,'0');}},FormData:class{constructor(form){this.values=form.values;}entries(){return Object.entries(this.values).flatMap(([key,value])=>Array.isArray(value)?value.map(item=>[key,item]):[[key,value]]);}}};
  vm.runInNewContext(source,c,{filename:'portal-google.js'});const module=c.window.UMBERGoogleWorkspace;
- ctx={user:{id:'staff-ana',email:'ana@example.invalid'},mode,lang:'en',valid:()=>live,redraw(){mount.innerHTML=surface==='inbox'?module.renderInbox(ctx):surface==='calendar'?module.renderCalendarStatus(ctx):module.renderConnections(ctx);module.activate(ctx);},dialog(title,html){dialog.html=html;dialogs.push({title,html});},async googleRequest(body,options){calls.push({body:clone(body),signal:options?.signal});const fn=routes[body.action]||defaults[body.action];if(!fn)throw Error('UNEXPECTED_ACTION');const result=await fn(body,options);return clone(result);}};
+ ctx={user:{id:'staff-ana',email:'ana@example.invalid'},mode,lang:'en',valid:()=>live,redraw(){mount.innerHTML=surface==='inbox'?module.renderInbox(ctx):surface==='calendar'?module.renderCalendarStatus(ctx):module.renderConnections(ctx);renderNoteDom();module.activate(ctx);},dialog(title,html){dialog.html=html;dialogs.push({title,html});},async googleRequest(body,options){calls.push({body:clone(body),signal:options?.signal});const fn=routes[body.action]||defaults[body.action];if(!fn)throw Error('UNEXPECTED_ACTION');const result=await fn(body,options);return clone(result);}};
 
  if(collaborationRoutes){const defaults={
   directory:()=>({enabled:true,members:[{user_id:'staff-ana',name:'Ana',email:'ana@example.invalid'},{user_id:'staff-mel',name:'Melissa',email:'mel@example.invalid'},{user_id:'staff-third',name:'Colleague',email:'third@example.invalid'}]}),
@@ -41,8 +41,13 @@ function harness({surface='inbox',mode='live',routes={},status=configured(),coll
   comment:body=>discussionFixture({actor:ctx.user.id,id:body.discussion_id,comments:[{id:'note1',author_id:ctx.user.id,author_name:'Ana',body:body.body,mentions:body.mention_user_ids,created_at:'2026-12-06T12:00:00Z'}]})
  };ctx.collaborationRequest=async(body,options)=>{collaborationCalls.push({body:clone(body),signal:options?.signal});const fn=collaborationRoutes[body.action]||defaults[body.action];if(!fn)throw Error('UNEXPECTED_COLLABORATION_ACTION');return clone(await fn(body,options));};}
  function node(dataset={},extras={}){return {dataset,...extras,closest(selector){return selector==='button'?this:selector==='#umber-portal'?mount:selector==='#up-dialog'?this.parentDialog||null:null;}};}
- async function dispatch(type,target){for(const fn of listeners.get(type)||[])await fn({target,preventDefault(){},stopImmediatePropagation(){}});await settle();}
- function form(name,values){const statusNode={textContent:''},submit={disabled:false};return node({usGoogleForm:name},{values,parentDialog:['search','internal-comment'].includes(name)?null:dialog,querySelector(selector){return selector==='button[type="submit"]'?submit:selector==='[role="status"]'?statusNode:null;},statusNode,submit});}
+ const unescape=value=>String(value||'').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+ function noteAttrs(){const html=mount.innerHTML.match(/<form data-us-google-form="internal-comment"[^>]*>/)?.[0]||'';return Object.fromEntries([...html.matchAll(/data-us-mail-([a-z-]+)="([^"]*)"/g)].map(([,name,value])=>['usMail'+name.replace(/(^|-)([a-z])/g,(_,dash,c)=>c.toUpperCase()),unescape(value)]));}
+ function form(name,values){const statusNode={textContent:''},submit={disabled:false},picker={innerHTML:'',hidden:true},attributes={};let field;const f=node({usGoogleForm:name,...(name==='internal-comment'?noteAttrs():{})},{values,parentDialog:['search','internal-comment'].includes(name)?null:dialog,querySelector(selector){return selector==='button[type="submit"]'?submit:selector==='[role="status"]'?statusNode:selector==='textarea[name="body"]'?field:selector==='[data-us-mail-mention-picker]'?picker:null;},statusNode,submit,picker});
+  field={dataset:{},name:'body',value:String(values?.body||''),selectionStart:String(values?.body||'').length,selectionEnd:String(values?.body||'').length,style:{},scrollHeight:44,attributes,closest(selector){return selector==='[data-us-google-form="internal-comment"]'&&name==='internal-comment'?f:selector==='#umber-portal'?mount:null;},focus(){document.activeElement=field;},setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b;},setAttribute(name,value){attributes[name]=String(value);},removeAttribute(name){delete attributes[name];}};f.field=field;return f;
+ }
+ function renderNoteDom(){const previous=noteDom;const text=mount.innerHTML.match(/<textarea[^>]*id="us-mail-note-input"[^>]*>([\s\S]*?)<\/textarea>/)?.[1];noteDom=text===undefined?null:form('internal-comment',{body:unescape(text)});if(previous&&document.activeElement===previous.field||document.activeElement?.portalControl)document.activeElement=document.body;}
+ async function dispatch(type,target,extra={}){const event={type,target,defaultPrevented:false,...extra,preventDefault(){this.defaultPrevented=true;},stopImmediatePropagation(){}};for(const fn of listeners.get(type)||[])await fn(event);await settle();return event;}
  const h={get ctx(){return ctx;},module,calls,collaborationCalls,dialogs,redirects,dialog,html:()=>mount.innerHTML,closed:()=>closed,
  start(){ctx.redraw();},async ready(){h.start();await settle();},
  click(action,extra={}){return dispatch('click',node({usGoogleAction:action,...extra}));},
@@ -51,6 +56,10 @@ function harness({surface='inbox',mode='live',routes={},status=configured(),coll
  folder(name){return dispatch('click',node({usGoogleFolder:name}));},
  submit(name,values){return dispatch('submit',form(name,values));},
  async rawSubmit(form){await dispatch('submit',form);},form,
+ get note(){return noteDom;},document,
+ async input(body,caret=body.length){if(!noteDom)throw Error('No internal comment composer');const field=noteDom.field;field.value=body;field.selectionStart=field.selectionEnd=caret;field.focus();await dispatch('input',field);return field;},
+ key(key,extra={}){return dispatch('keydown',noteDom?.field,{key,...extra});},keyOn(field,key,extra={}){return dispatch('keydown',field,{key,...extra});},
+ caret(caret){noteDom.field.selectionStart=noteDom.field.selectionEnd=caret;return dispatch('keyup',noteDom.field,{key:'ArrowLeft'});},
  setUser(id){ctx={...ctx,user:{id,email:'second@example.invalid'}};ctx.redraw();},
  setContext(next){ctx={...ctx,...next};ctx.redraw();},
  setSurface(value){surface=value;ctx.redraw();},invalidate(){live=false;module.dispose();}
@@ -142,7 +151,7 @@ test('Adding invited addresses still preserves the full draft when sending invit
 
 test('Inbox separates external email from persisted internal comments and mentions without sending email',async()=>{
  const h=harness({collaborationRoutes:{}});await h.ready();await h.thread('t1');
- assert.match(h.html(),/External email/);assert.match(h.html(),/Internal discussion/);assert.match(h.html(),/Reply by email/);assert.match(h.html(),/Post internal comment/);
+ assert.match(h.html(),/External email/);assert.match(h.html(),/Internal discussion/);assert.match(h.html(),/Reply by email/);assert.match(h.html(),/class="us-mail-note-input"/);assert.doesNotMatch(h.html(),/Post internal comment/);
  assert.deepEqual(h.collaborationCalls.filter(c=>c.body.action==='ensure').map(c=>c.body.thread_id),['t1']);
  await h.mention('staff-mel');await h.submit('internal-comment',{body:'@Melissa Please review the layout.'});
  const request=h.collaborationCalls.find(c=>c.body.action==='comment').body;assert.equal(request.discussion_id,'d1');assert.deepEqual(request.mention_user_ids,['staff-mel']);assert.match(request.client_request_id,/^00000000-/);
@@ -186,9 +195,9 @@ test('A shared response must match the requested discussion and temporary open f
  h.setUser('staff-mel');await h.ready();await h.folder('shared');await h.discussion('d1');assert.doesNotMatch(h.html(),/A shared &amp; readable/);assert.match(h.html(),/Retry conversation/);
  await h.click('wall-reload');assert.match(h.html(),/Read-only shared copy/);assert.match(h.html(),/A shared &amp; readable/);h.invalidate();
 });
-test('Refresh comments is visible and preserves an internal draft and explicit mention selection',async()=>{
- const h=harness({collaborationRoutes:{}});await h.ready();await h.thread('t1');assert.match(h.html(),/>Refresh comments</);await h.mention('staff-mel');assert.match(h.html(),/@Melissa/);
- await h.click('wall-reload');assert.equal(h.collaborationCalls.filter(c=>c.body.action==='ensure').length,2);assert.match(h.html(),/@Melissa/);
+test('Global mailbox refresh reloads comments while preserving an internal draft and explicit mentions',async()=>{
+ const h=harness({collaborationRoutes:{}});await h.ready();await h.thread('t1');assert.doesNotMatch(h.html(),/>Refresh comments</);await h.mention('staff-mel');assert.match(h.note.field.value,/@Melissa/);
+ await h.click('mail-reload');assert.equal(h.collaborationCalls.filter(c=>c.body.action==='ensure').length,2);assert.match(h.html(),/@Melissa/);
  await h.submit('internal-comment',{body:'@Melissa Draft after refresh'});assert.deepEqual(h.collaborationCalls.find(c=>c.body.action==='comment').body.mention_user_ids,['staff-mel']);assert.equal(h.calls.filter(c=>c.body.action==='gmail_send').length,0);h.invalidate();
 });
 test('Shared list session loss clears the snapshot and internal drafts without an automatic retry loop',async()=>{
@@ -370,4 +379,74 @@ test('message headers stay compact while complete addressing remains escaped and
 test('shared compact headers omit blind-copy addresses while preserving the separate internal wall',async()=>{
  const h=harness({collaborationRoutes:{open:()=>{const d=discussionFixture();d.discussion.thread.messages[0].bcc='Private <blind@example.invalid>';return d;}}});
  await h.ready();await h.folder('shared');await h.discussion('d1');assert.match(h.html(),/us-mail-message-summary/);assert.match(h.html(),/Internal discussion/);assert.match(h.html(),/Read-only shared copy/);assert.doesNotMatch(h.html(),/blind@example.invalid|<dt>BCC<\/dt>/);h.invalidate();
+});
+
+
+test('Internal chat contains only history and one compact input, with participants managed once in the toolbar',async()=>{
+ const h=harness({collaborationRoutes:{}});await h.ready();await h.thread('t1');
+ const wall=h.html().slice(h.html().indexOf('<section class="us-mail-wall is-chat"'));
+ assert.match(wall,/rows="1"/);assert.match(wall,/enterkeyhint="send"/);assert.match(wall,/aria-label="Internal discussion"/);assert.match(wall,/class="us-mail-chat-label"/);
+ assert.equal((h.html().match(/data-us-google-action="mail-participants"/g)||[]).length,1);
+ assert.doesNotMatch(wall,/<h3|wall-heading|wall-help|wall-members|no-comments|<select|type="submit"|Refresh comments|Post internal comment|data-us-google-action="mail-participants"/);
+ assert.equal(h.note.field.value,'');h.invalidate();
+});
+test('Enter posts only internal notes while Shift, modifiers, composition and repeated keys never post',async()=>{
+ const h=harness({collaborationRoutes:{}});await h.ready();await h.thread('t1');
+ await h.input('   ');await h.key('Enter');assert.equal(h.collaborationCalls.filter(c=>c.body.action==='comment').length,0);
+ await h.input('First line');for(const extra of [{shiftKey:true},{ctrlKey:true},{metaKey:true},{altKey:true},{isComposing:true},{keyCode:229}]){const event=await h.key('Enter',extra);assert.equal(event.defaultPrevented,false);}
+ assert.equal(h.collaborationCalls.filter(c=>c.body.action==='comment').length,0);assert.equal((await h.key('Enter',{repeat:true})).defaultPrevented,true);
+ await h.input('First line\nSecond line');const event=await h.key('Enter');assert.equal(event.defaultPrevented,true);
+ assert.equal(h.collaborationCalls.filter(c=>c.body.action==='comment').length,1);assert.equal(h.collaborationCalls.find(c=>c.body.action==='comment').body.body,'First line\nSecond line');assert.equal(h.note.field.value,'');assert.equal(h.document.activeElement,h.note.field);
+ await h.click('compose');const draft=h.form('mail-draft',{body:'External draft must not post',to:'client@example.invalid'});await h.keyOn(draft.field,'Enter');
+ assert.equal(h.collaborationCalls.filter(c=>c.body.action==='comment').length,1);assert.equal(h.calls.filter(c=>c.body.action==='gmail_send').length,0);h.invalidate();
+});
+test('The @ picker suggests current participants only and Enter chooses before the next Enter posts',async()=>{
+ const h=harness({collaborationRoutes:{}});await h.ready();await h.thread('t1');await h.input('@');
+ assert.equal(h.note.picker.hidden,false);assert.match(h.note.picker.innerHTML,/role="option"/);assert.match(h.note.picker.innerHTML,/aria-selected="true"/);assert.match(h.note.picker.innerHTML,/Melissa/);assert.doesNotMatch(h.note.picker.innerHTML,/Colleague|staff-third/);
+ await h.key('ArrowDown');await h.key('ArrowUp');await h.key('Enter');assert.equal(h.note.field.value,'@Melissa ');assert.equal(h.note.picker.hidden,true);assert.equal(h.collaborationCalls.filter(c=>c.body.action==='comment').length,0);
+ await h.key('Enter');assert.deepEqual(h.collaborationCalls.find(c=>c.body.action==='comment').body.mention_user_ids,['staff-mel']);assert.equal(h.collaborationCalls.filter(c=>c.body.action==='participants').length,0);assert.equal(h.calls.filter(c=>c.body.action==='gmail_send').length,0);h.invalidate();
+});
+test('Mention selection respects the caret, preserves suffix text and Escape leaves literal text without a notification',async()=>{
+ const h=harness({collaborationRoutes:{}});await h.ready();await h.thread('t1');await h.input('Before @Me after',10);await h.key('Enter');
+ assert.equal(h.note.field.value,'Before @Melissa  after');assert.equal(h.note.field.selectionStart,16);await h.key('Enter');
+ assert.deepEqual(h.collaborationCalls.find(c=>c.body.action==='comment').body.mention_user_ids,['staff-mel']);
+ await h.input('@Me');await h.key('Escape');assert.equal(h.note.picker.hidden,true);await h.key('Enter');
+ const sent=h.collaborationCalls.filter(c=>c.body.action==='comment').at(-1).body;assert.equal(sent.body,'@Me');assert.deepEqual(sent.mention_user_ids,[]);h.invalidate();
+});
+test('Removing or editing a selected visible mention prunes its notification metadata on input and submit',async()=>{
+ const h=harness({collaborationRoutes:{}});await h.ready();await h.thread('t1');await h.input('@Me');await h.key('Enter');await h.input('Just a private note');await h.key('Enter');
+ assert.deepEqual(h.collaborationCalls.filter(c=>c.body.action==='comment').at(-1).body.mention_user_ids,[]);
+ await h.input('@Me');await h.key('Enter');await h.submit('internal-comment',{body:'@MelissaElse is plain text'});
+ assert.deepEqual(h.collaborationCalls.filter(c=>c.body.action==='comment').at(-1).body.mention_user_ids,[]);assert.equal(h.calls.filter(c=>c.body.action==='gmail_send').length,0);h.invalidate();
+});
+test('Mention pruning escapes participant display-name regex characters instead of accepting edited lookalikes',async()=>{
+ const fixture=()=>{const d=discussionFixture();d.discussion.participants[1].name='Mel (Ops)+ [A]';return d;};
+ const h=harness({collaborationRoutes:{ensure:fixture}});await h.ready();await h.thread('t1');await h.input('@Mel');await h.key('Enter');await h.submit('internal-comment',{body:'@Mel (Ops)+ [A] please review'});
+ assert.deepEqual(h.collaborationCalls.filter(c=>c.body.action==='comment').at(-1).body.mention_user_ids,['staff-mel']);h.invalidate();
+});
+test('Pending Enter posts block duplicate submits and global refresh without stealing focus from another control',async()=>{
+ let release;const h=harness({collaborationRoutes:{comment:body=>new Promise(resolve=>{release=()=>resolve(discussionFixture({comments:[{id:'posted',author_id:'staff-ana',author_name:'Ana',body:body.body,mentions:[]}]}));})}});await h.ready();await h.thread('t1');await h.input('One explicit post');
+ const old=h.note.field,pending=h.key('Enter');await tick();const reads=h.calls.length,ensures=h.collaborationCalls.filter(c=>c.body.action==='ensure').length;
+ await h.keyOn(old,'Enter');await h.submit('internal-comment',{body:'One explicit post'});await h.click('mail-reload');await h.click('shared-reload');
+ assert.equal(h.collaborationCalls.filter(c=>c.body.action==='comment').length,1);assert.equal(h.calls.length,reads);assert.equal(h.collaborationCalls.filter(c=>c.body.action==='ensure').length,ensures);
+ assert.match(h.module.renderInboxHeader(h.ctx),/data-us-google-action="mail-reload" disabled/);
+ const elsewhere={portalControl:true};h.document.activeElement=elsewhere;release();await pending;assert.equal(h.document.activeElement,h.document.body);assert.match(h.html(),/One explicit post/);h.invalidate();
+});
+test('Failed Enter posts preserve the text and request key for an explicit retry',async()=>{
+ let attempts=0;const h=harness({collaborationRoutes:{comment:body=>{if(++attempts===1)throw Error('TEMPORARY');return discussionFixture({comments:[{id:'retried',author_id:'staff-ana',author_name:'Ana',body:body.body,mentions:[]}]});}}});await h.ready();await h.thread('t1');await h.input('A recoverable note');await h.key('Enter');
+ assert.equal(h.note.field.value,'A recoverable note');assert.match(h.html(),/Your draft is preserved/);assert.equal(attempts,1);await h.key('Enter');
+ const calls=h.collaborationCalls.filter(c=>c.body.action==='comment');assert.equal(calls.length,2);assert.equal(calls[0].body.client_request_id,calls[1].body.client_request_id);assert.equal(h.note.field.value,'');h.invalidate();
+});
+test('A stale comment textarea or form cannot post into a different thread or account',async()=>{
+ const h=actionHarness({collaborationRoutes:{}});await h.ready();await h.thread('t1');await h.input('Old draft');const old=h.note.field,form=h.note;
+ await h.thread('t2');await h.keyOn(old,'Enter');await h.rawSubmit(form);assert.equal(h.collaborationCalls.filter(c=>c.body.action==='comment').length,0);
+ await h.input('Second draft');const second=h.note.field;h.setUser('staff-mel');await settle();await h.keyOn(second,'Enter');assert.equal(h.collaborationCalls.filter(c=>c.body.action==='comment').length,0);h.invalidate();
+});
+test('Global shared refresh reloads comments and preserves the private draft without Gmail reads',async()=>{
+ let opens=0;const h=harness({collaborationRoutes:{open:()=>{opens++;return discussionFixture({actor:'staff-mel',comments:opens>1?[{id:'new',author_id:'staff-ana',author_name:'Ana',body:'New shared note',mentions:[]}]:[]});}}});h.setUser('staff-mel');await h.ready();await h.folder('shared');await h.discussion('d1');await h.input('My unsent comment');const before=h.calls.length;
+ await h.click('shared-reload');assert.equal(opens,2);assert.match(h.html(),/New shared note/);assert.equal(h.note.field.value,'My unsent comment');assert.equal(h.calls.length,before);assert.doesNotMatch(h.html(),/data-us-google-action="mail-participants"/);h.invalidate();
+});
+test('A mailbox refresh waiting on status cannot refresh notes after the reader changes',async()=>{
+ let release,checks=0;const h=actionHarness({routes:{status:()=>++checks===1?modifyStatus():new Promise(resolve=>{release=resolve;})},collaborationRoutes:{}});await h.ready();await h.thread('t1');const pending=h.click('mail-reload');await tick();await h.thread('t2');const reads=h.collaborationCalls.filter(c=>c.body.action==='ensure').length;release(modifyStatus());await pending;
+ assert.equal(h.collaborationCalls.filter(c=>c.body.action==='ensure').length,reads);assert.equal(h.note.dataset.usMailDiscussion,'d2');h.invalidate();
 });

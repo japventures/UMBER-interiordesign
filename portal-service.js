@@ -216,8 +216,9 @@ window.UMBERPortalService=(()=>{
  }
  const google=(body,options)=>personalFunction('portal-google-api','GOOGLE_UNAVAILABLE',body,options);
  const mailCollaboration=(body,options)=>personalFunction('portal-mail-collaboration','MAIL_COLLABORATION_UNAVAILABLE',body,options);
+ const mailProjects=(body,options)=>personalFunction('portal-mail-projects','MAIL_PROJECTS_UNAVAILABLE',body,options);
  async function admin(body){return unwrap(await (await client()).functions.invoke('portal-admin',{body}));}
- return {guidedUploadEnabled,projectUploadEnabled,uploadStatus,checkedUploadStatus,scopeProjectData,configured,client,live,projects,projectData,projectProfile,capabilities,createProjectWithStages,signIn,signOut,passwordFlow,clearPasswordFlow,mfaStatus,mfaEnroll,mfaVerify,reset,password,saveProject,saveEntry,uploadEntry,comment,decide,downloadEntry,admin,google,mailCollaboration,safeUrl,driveUrl,fileUrl};
+ return {guidedUploadEnabled,projectUploadEnabled,uploadStatus,checkedUploadStatus,scopeProjectData,configured,client,live,projects,projectData,projectProfile,capabilities,createProjectWithStages,signIn,signOut,passwordFlow,clearPasswordFlow,mfaStatus,mfaEnroll,mfaVerify,reset,password,saveProject,saveEntry,uploadEntry,comment,decide,downloadEntry,admin,google,mailCollaboration,mailProjects,safeUrl,driveUrl,fileUrl};
 })();
 
 

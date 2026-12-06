@@ -306,3 +306,26 @@
  .us-google-message>.us-mail-message-summary>.us-mail-message-recipients{flex-basis:60px;font-size:10px}
  .us-mail-message-time{font-size:9px}
 }
+
+/* Internal chat stays a simple composer below the conversation. */
+.us-mail-wall.is-chat{min-width:0;margin:16px 0 0;padding:0;border:0;border-radius:0;background:transparent}
+.us-mail-wall.is-chat .us-mail-comments{gap:10px;margin:0 0 12px}
+.us-mail-wall.is-chat .us-mail-comments:empty{display:none}
+.us-mail-note-form.is-chat{position:sticky;bottom:0;z-index:9;display:block;min-width:0;margin:12px 0 0;padding:0;border:1px solid #dce2e0;border-radius:9px;background:#fff}
+.us-mail-note-form.is-chat:focus-within{border-color:#9aaea7;box-shadow:0 0 0 2px #dfe9e5}
+.us-mail-chat-label,.us-mail-chat-keyboard{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+.us-mail-note-form.is-chat .us-mail-note-input{display:block;width:100%;min-width:0;min-height:44px;max-height:160px;margin:0;padding:12px 14px;border:0;border-radius:9px;background:transparent;resize:none;overflow-y:auto;color:#404c47;font:400 13px/1.5 Arial,Helvetica,sans-serif;box-sizing:border-box}
+.us-mail-note-form.is-chat .us-mail-note-input:focus-visible{outline:0;box-shadow:none}
+.us-mail-note-form.is-chat .us-mail-note-input::placeholder{color:#8a928d;opacity:1}
+.us-mail-note-form.is-chat .us-mail-note-input:disabled{opacity:.65;cursor:wait}
+.us-mail-note-form.is-chat .us-mail-mention-picker{position:absolute;inset-inline:0;bottom:calc(100% + 6px);z-index:12;max-height:230px;overflow-y:auto;margin:0;border-color:#dce2e0;box-shadow:0 6px 22px #263b3220}
+.us-mail-note-form.is-chat .us-mail-mention-picker>button{align-items:center;min-height:38px;padding:8px 10px}
+.us-mail-note-form.is-chat .us-mail-mention-picker>button.is-active{background:#e5edff;color:#263e61}
+.us-mail-note-form.is-chat .us-mail-mention-picker>button:focus-visible{outline:2px solid #7997c7;outline-offset:-2px}
+.us-mail-note-form.is-chat .us-mail-mention-picker>p{margin:0!important;padding:8px;color:#7a837d;font:400 11px/1.5 Arial,Helvetica,sans-serif}
+.us-mail-wall.is-chat>[role=status]{margin:8px 0!important;color:#758178;font:400 11px/1.5 Arial,Helvetica,sans-serif}
+@media(max-width:700px){.us-mail-wall.is-chat{margin-top:12px}.us-mail-note-form.is-chat{margin:10px 0 0;bottom:0}.us-mail-note-form.is-chat .us-mail-note-input{min-height:44px;padding:11px 12px;font-size:14px}.us-mail-note-form.is-chat .us-mail-mention-picker>button{align-items:flex-start;gap:2px}}
+
+.us-mail-mention-empty{margin:0!important;padding:8px;color:#7a837d;font:400 11px/1.5 Arial,Helvetica,sans-serif}
+.us-mail-wall.is-chat .us-mail-chat-status{margin:8px 0!important;font:400 11px/1.5 Arial,Helvetica,sans-serif;overflow-wrap:anywhere}
+.us-mail-wall.is-chat .us-mail-chat-status>button{min-height:28px;margin-left:6px;padding:4px 8px;font-size:11px}
