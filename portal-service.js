@@ -204,18 +204,20 @@ window.UMBERPortalService=(()=>{
   if(error)throw error;if(!(data instanceof Blob)||data.type.split(';')[0]!=='application/octet-stream'||!data.size||data.size>25*1024*1024)throw Error('INVALID_FILE_RESPONSE');
   return data;
  }
- async function google(body,{signal}={}){
-  if(!configured()||!body||typeof body.action!=='string')throw Error('GOOGLE_UNAVAILABLE');
+ async function personalFunction(endpoint,unavailable,body,{signal}={}){
+  if(!configured()||!body||typeof body.action!=='string')throw Error(unavailable);
   const c=await client(),sessionResult=await c.auth.getSession();const session=unwrap(sessionResult).session;
   if(!session?.access_token)throw Error('AUTH_REQUIRED');
   const payload=JSON.stringify(body);if(new TextEncoder().encode(payload).length>65536)throw Error('REQUEST_TOO_LARGE');
-  const response=await fetch(config().supabaseUrl+'/functions/v1/portal-google-api',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:config().publishableKey,'Content-Type':'application/json'},body:payload,signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+  const response=await fetch(config().supabaseUrl+'/functions/v1/'+endpoint,{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:config().publishableKey,'Content-Type':'application/json'},body:payload,signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
   const data=await response.json().catch(()=>null);
-  if(!response.ok){const raw=typeof data?.error==='string'?data.error:typeof data?.code==='string'?data.code:'';const code=/^[A-Z_]{2,60}$/.test(raw)?raw:'GOOGLE_UNAVAILABLE';throw Object.assign(Error(code),{code,status:response.status});}
-  if(!data||typeof data!=='object'||Array.isArray(data))throw Error('GOOGLE_UNAVAILABLE');return data;
+  if(!response.ok){const raw=typeof data?.error==='string'?data.error:typeof data?.code==='string'?data.code:'';const code=/^[A-Z_]{2,60}$/.test(raw)?raw:unavailable;throw Object.assign(Error(code),{code,status:response.status});}
+  if(!data||typeof data!=='object'||Array.isArray(data))throw Error(unavailable);return data;
  }
+ const google=(body,options)=>personalFunction('portal-google-api','GOOGLE_UNAVAILABLE',body,options);
+ const mailCollaboration=(body,options)=>personalFunction('portal-mail-collaboration','MAIL_COLLABORATION_UNAVAILABLE',body,options);
  async function admin(body){return unwrap(await (await client()).functions.invoke('portal-admin',{body}));}
- return {guidedUploadEnabled,projectUploadEnabled,uploadStatus,checkedUploadStatus,scopeProjectData,configured,client,live,projects,projectData,projectProfile,capabilities,createProjectWithStages,signIn,signOut,passwordFlow,clearPasswordFlow,mfaStatus,mfaEnroll,mfaVerify,reset,password,saveProject,saveEntry,uploadEntry,comment,decide,downloadEntry,admin,google,safeUrl,driveUrl,fileUrl};
+ return {guidedUploadEnabled,projectUploadEnabled,uploadStatus,checkedUploadStatus,scopeProjectData,configured,client,live,projects,projectData,projectProfile,capabilities,createProjectWithStages,signIn,signOut,passwordFlow,clearPasswordFlow,mfaStatus,mfaEnroll,mfaVerify,reset,password,saveProject,saveEntry,uploadEntry,comment,decide,downloadEntry,admin,google,mailCollaboration,safeUrl,driveUrl,fileUrl};
 })();
 
 
