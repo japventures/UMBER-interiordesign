@@ -1,0 +1,91 @@
+/* Read-only Mercury billing surface; intentionally isolated from other modules. */
+.us-mercury-billing{
+ display:grid;
+ align-content:start;
+ gap:20px;
+ min-width:0;
+ color:var(--us-ink,#39372f);
+ font-size:14px;
+ line-height:1.5;
+}
+.us-mercury-billing *{box-sizing:border-box}
+.us-mercury-billing [hidden]{display:none!important}
+.us-mercury-billing :is(h2,h3,h4,p,dl,dt,dd){margin:0}
+.us-mercury-billing :is(h2,h3,h4){font-weight:500;line-height:1.4}
+.us-mercury-billing :is(p,small,dd){overflow-wrap:anywhere}
+.us-mercury-billing :is(button,a,summary):focus-visible{outline:3px solid var(--us-umber-dark,#664a37);outline-offset:3px}
+.us-mercury-billing .us-mb-header{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px;min-width:0}
+.us-mercury-billing .us-mb-header>div{min-width:0}
+.us-mercury-billing .us-mb-header h3{font-size:18px}
+.us-mercury-billing .us-mb-header p{margin-top:4px;color:var(--us-muted,#686357);font-size:13px}
+.us-mercury-billing .us-mb-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.us-mercury-billing .us-mb-actions :is(button,a){
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:7px;
+ min-height:42px;
+ margin:0;
+ padding:9px 13px;
+ border:1px solid #bdb5a7;
+ border-radius:6px;
+ background:var(--us-white,#fff);
+ color:var(--us-umber-dark,#664a37);
+ font:inherit;
+ font-size:14px;
+ line-height:1.4;
+ text-align:center;
+ text-decoration:none;
+ cursor:pointer;
+ touch-action:manipulation;
+}
+.us-mercury-billing .us-mb-actions button:disabled{opacity:.55;cursor:default}
+.us-mercury-billing :is(.us-mb-status,.us-mb-error,.us-mb-note,.us-mb-empty){padding:13px 15px;border:1px solid var(--us-line,#dedbd2);border-radius:7px;background:var(--us-paper,#f8f7f2);font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.us-mercury-billing .us-mb-status{color:var(--us-muted,#686357)}
+.us-mercury-billing .us-mb-error{border-color:#dfb7b1;background:#fff3f0;color:#813c33}
+.us-mercury-billing .us-mb-note{color:var(--us-muted,#686357);background:#faf9f5}
+.us-mercury-billing :is(.us-mb-status,.us-mb-error,.us-mb-note,.us-mb-empty)>*+*{margin-top:8px}
+.us-mercury-billing .us-mb-empty{padding:24px;color:var(--us-muted,#686357);text-align:center}
+.us-mercury-billing .us-mb-empty h3{margin-bottom:6px;color:var(--us-ink,#39372f);font-size:16px}
+.us-mercury-billing .us-mb-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:14px;min-width:0}
+.us-mercury-billing .us-mb-metric{display:grid;align-content:start;gap:14px;min-width:0;padding:18px;border:1px solid var(--us-line,#dedbd2);border-radius:8px;background:var(--us-white,#fff)}
+.us-mercury-billing .us-mb-metric h4{color:var(--us-muted,#686357);font-size:13px}
+.us-mercury-billing .us-mb-metric dl{display:grid;gap:9px;min-width:0}
+.us-mercury-billing .us-mb-metric dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:14px;min-width:0}
+.us-mercury-billing .us-mb-metric dt{color:var(--us-muted,#686357);font-size:12px}
+.us-mercury-billing .us-mb-metric dd{color:var(--us-ink,#39372f);font-size:16px;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.us-mercury-billing .us-mb-metric small{color:var(--us-muted,#686357);font-size:12px}
+.us-mercury-billing .us-mb-table-wrap{width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid var(--us-line,#dedbd2);border-radius:8px;background:var(--us-white,#fff);scrollbar-width:thin}
+.us-mercury-billing .us-mb-table{width:100%;min-width:850px;margin:0;border-collapse:collapse;border-spacing:0;font-size:13px;line-height:1.5;text-align:left}
+.us-mercury-billing .us-mb-table :is(th,td){padding:12px 14px;border:0;border-bottom:1px solid var(--us-line,#dedbd2);vertical-align:top;text-align:left;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.us-mercury-billing .us-mb-table th{background:#f3f1ea;color:var(--us-muted,#686357);font-size:12px;font-weight:500;white-space:nowrap}
+.us-mercury-billing .us-mb-table tbody tr:last-child>*{border-bottom:0}
+.us-mercury-billing .us-mb-table tbody tr:hover{background:#faf9f5}
+.us-mercury-billing .us-mb-table :is(strong,small){display:block}
+.us-mercury-billing .us-mb-table strong{font-weight:500}
+.us-mercury-billing .us-mb-table small{margin-top:3px;color:var(--us-muted,#686357);font-size:12px;line-height:1.5}
+.us-mercury-billing .us-mb-badge{display:inline-flex;align-items:center;min-height:25px;padding:4px 8px;border:1px solid var(--us-line,#dedbd2);border-radius:18px;background:var(--us-paper,#f8f7f2);color:var(--us-muted,#686357);font-size:12px;line-height:1.3;white-space:nowrap}
+.us-mercury-billing .us-mb-badge.is-paid{border-color:#c9dbd0;background:#eef6f0;color:#33574b}
+.us-mercury-billing .us-mb-badge.is-pending{border-color:#dfd2b2;background:#fbf6e9;color:#705a28}
+.us-mercury-billing .us-mb-badge.is-overdue{border-color:#dfb7b1;background:#fff3f0;color:#813c33}
+.us-mercury-billing .us-mb-link{display:inline-flex;align-items:center;gap:5px;min-height:40px;color:var(--us-umber-dark,#664a37);font-size:13px;line-height:1.4;text-decoration:underline;text-underline-offset:3px;touch-action:manipulation}
+.us-mercury-billing .us-mb-link:hover{color:var(--us-umber,#8c674e)}
+@media(max-width:900px){
+ .us-mercury-billing .us-mb-metrics{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+ .us-mercury-billing .us-mb-table :is(th,td){padding:11px 12px}
+}
+@media(max-width:600px){
+ .us-mercury-billing{gap:16px}
+ .us-mercury-billing .us-mb-header{flex-direction:column;align-items:stretch}
+ .us-mercury-billing .us-mb-actions{align-items:stretch}
+ .us-mercury-billing .us-mb-actions :is(button,a){flex:1 1 140px}
+ .us-mercury-billing .us-mb-metrics{grid-template-columns:minmax(0,1fr);gap:10px}
+ .us-mercury-billing .us-mb-metric{gap:12px;padding:15px}
+ .us-mercury-billing .us-mb-empty{padding:20px 15px}
+}
+
+.us-mercury-billing .us-mb-bank{display:grid;gap:14px;padding:18px;border:1px solid var(--us-line,#dedbd2);border-radius:8px;background:#f3f5f1}
+.us-mercury-billing .us-mb-bank h3{font-size:17px}
+.us-mercury-billing .us-mb-bank-time{color:var(--us-muted,#686357);font-size:12px}
+.us-mercury-billing .us-mb-account h4{color:var(--us-ink,#39372f);font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){.us-mercury-billing .us-mb-bank{padding:14px}}
