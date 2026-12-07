@@ -40,3 +40,11 @@
 
 .uc-workspace .uc-options-search{padding-bottom:14px;border-bottom:1px solid #dedbd2}
 .uc-workspace .uc-group-table table{min-width:420px}
+
+/* Editing and deletion stay inside the list that opened the form. */
+.uc-row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-width:112px}
+.uc-row-actions .uc-row-action{font:inherit;white-space:nowrap}
+.uc-row-actions .uc-row-delete{color:#914b41!important}
+.uc-row-actions button:disabled{opacity:.45;cursor:default}
+.uc-delete-card{border-color:#bf8a7e!important;background:#fffaf7}
+.us-shell .uc-delete-submit{background:#89493f!important;border-color:#89493f!important;color:#fff!important}

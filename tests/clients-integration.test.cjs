@@ -19,7 +19,7 @@ function loaderFixture({user=true,team=true,mfa=false,denied=false,route='/admin
  const nodes=[],state={user:user?{id:A}:null,deniedAdmin:denied},window={UMBERClientsWorkspace:loaded?{}:undefined};let draws=0;
  const document={baseURI:'https://example.invalid/es/portal/',createElement:dom?type=>({type}):undefined,head:{appendChild(node){nodes.push(node);}}};
  const code="let clientsEnginePromise=null,clientsEngineFailed=false;"+portalSource.slice(a,b)+";return {ensure:ensureClientsEngine,failed:()=>clientsEngineFailed};";
- const api=new Function('state','teamView','mfa','route','window','document','URL','WORKSPACE_RELEASE','draw',code)(state,()=>team,{required:mfa},()=>route,window,document,URL,'clients-directory-20261207',()=>draws++);
+ const api=new Function('state','teamView','mfa','route','window','document','URL','WORKSPACE_RELEASE','draw',code)(state,()=>team,{required:mfa},()=>route,window,document,URL,'clients-crud-20261207',()=>draws++);
  return {api,nodes,window,draws:()=>draws};
 }
 function profileFixture({oldData,respond,team=true,ready=true}={}){
@@ -34,7 +34,7 @@ function profileFixture({oldData,respond,team=true,ready=true}={}){
 function link(project_id,clientId,name,email='shared@example.invalid'){
  return {project_id,client:{id:clientId,name,group:'Households',archived:false,version:2},primary_contact:{id:UUID(90),client_id:clientId,name:'Contact for '+name,relationship:'Principal',email,phone:'',is_primary:true,archived:false,created_at:'2026-12-01T00:00:00Z',updated_at:'2026-12-01T00:00:00Z'}};
 }
-function studioFixture({projects=[{id:P,name:'Project one',location:'Here',status:'active'},{id:P2,name:'Project two',location:'There',status:'active'},{id:P3,name:'Project three',location:'Elsewhere',status:'active'}],respond,engine=true}={}){
+function studioFixture({profilesById={},projects=[{id:P,name:'Project one',location:'Here',status:'active'},{id:P2,name:'Project two',location:'There',status:'active'},{id:P3,name:'Project three',location:'Elsewhere',status:'active'}],respond,engine=true}={}){
  const listeners=new Map(),mount={},dialogNode={dataset:{},addEventListener(){},close(){},querySelector(){return null;},contains(){return false;}};
  const calls=[],profiles=[],details=[],engineCalls={render:[],activate:[],dispose:0,open:[],directory:[]};let owner=A,allowed=true,contextEpoch=0,ctx,html='',respondFn=respond;
  const clients=engine?{render(context){engineCalls.render.push(context);return '<p data-normalized-clients>Normalized client directory</p>';},activate(context){engineCalls.activate.push(context);},dispose(){engineCalls.dispose++;engineCalls.pending=false;},openClient(context,id){engineCalls.open.push({context,id});},openDirectory(context){engineCalls.directory.push(context);}}:undefined;
@@ -43,7 +43,7 @@ function studioFixture({projects=[{id:P,name:'Project one',location:'Here',statu
  const module=sandbox.window.UMBERStudioWorkspace;
  function context(){
   const captured=owner,capturedEpoch=contextEpoch;
-  return {user:{id:owner,email:'staff@example.invalid'},mode:'live',lang:'en',base:'',valid:()=>allowed&&owner===captured&&contextEpoch===capturedEpoch,projects,selected:projects[0]?.id||null,entries:[],comments:[],decisions:[],members:[],redraw(){html=module.render(ctx);},ensureClients(){},clientsRequest:async(body,options)=>{calls.push({owner:captured,body:plain(body),options});return respondFn?respondFn(body,options,captured):{links:[],capabilities:{manage:true}};},api:{projectProfile:async id=>{profiles.push(id);return {entries:[]};},projectData:async id=>{details.push(id);return {entries:[],comments:[],decisions:[],members:[]};}},renderProject:()=>'<p>Project body</p>',dialog(title,body){dialogNode.title=title;dialogNode.body=body;},openProject:async()=>{}};
+  return {user:{id:owner,email:'staff@example.invalid'},mode:'live',lang:'en',base:'',valid:()=>allowed&&owner===captured&&contextEpoch===capturedEpoch,projects,selected:projects[0]?.id||null,entries:[],comments:[],decisions:[],members:[],redraw(){html=module.render(ctx);},ensureClients(){},clientsRequest:async(body,options)=>{calls.push({owner:captured,body:plain(body),options});return respondFn?respondFn(body,options,captured):{links:[],capabilities:{manage:true}};},api:{projectProfile:async id=>{profiles.push(id);return {entries:profilesById[id]||[]};},projectData:async id=>{details.push(id);return {entries:[],comments:[],decisions:[],members:[]};}},renderProject:()=>'<p>Project body</p>',dialog(title,body){dialogNode.title=title;dialogNode.body=body;},openProject:async()=>{}};
  }
  ctx=context();html=module.render(ctx);
  return {module,calls,profiles,details,engineCalls,dialogNode,get ctx(){return ctx;},html:()=>html,render(){html=module.render(ctx);return html;},async activate(){module.activate(ctx);await settle();},navigate(page,tab){module.navigate(page,tab);return this.render();},setResponse(fn){respondFn=fn;},owner(value){owner=value;contextEpoch++;ctx=context();return this.render();},epoch(){contextEpoch++;ctx=context();return this.render();},invalidate(){allowed=false;},async click(action,extra={}){const node={dataset:{usAction:action,...extra},closest(selector){return selector==='button'?this:selector==='#umber-portal'?mount:null;},matches(){return false;}};for(const fn of listeners.get('click')||[])await fn({target:node,preventDefault(){}});await settle();},dispose(){module.dispose();}};
@@ -51,7 +51,7 @@ function studioFixture({projects=[{id:P,name:'Project one',location:'Here',statu
 
 test('Clients loader waits for authorized staff MFA access and loads only its own versioned public assets once',async()=>{
  for(const options of [{user:false},{team:false},{mfa:true},{denied:true},{route:'/portal/reset'},{loaded:true},{dom:false}]){const h=loaderFixture(options);h.api.ensure();assert.equal(h.nodes.length,0);}
- const h=loaderFixture();h.api.ensure();h.api.ensure();assert.equal(h.nodes.length,2);assert.ok(h.nodes[0].href.endsWith('/portal-clients.css?v=clients-directory-20261207'));assert.ok(h.nodes[1].src.endsWith('/portal-clients.js?v=clients-directory-20261207'));h.window.UMBERClientsWorkspace={};h.nodes[1].onload();await settle();assert.equal(h.draws(),1);assert.equal(h.api.failed(),false);
+ const h=loaderFixture();h.api.ensure();h.api.ensure();assert.equal(h.nodes.length,2);assert.ok(h.nodes[0].href.endsWith('/portal-clients.css?v=clients-crud-20261207'));assert.ok(h.nodes[1].src.endsWith('/portal-clients.js?v=clients-crud-20261207'));h.window.UMBERClientsWorkspace={};h.nodes[1].onload();await settle();assert.equal(h.draws(),1);assert.equal(h.api.failed(),false);
 });
 test('Clients loader failure is explicit without repeatedly injecting assets',async()=>{
  const h=loaderFixture();h.api.ensure();h.nodes[1].onerror();await settle();assert.equal(h.api.failed(),true);h.api.ensure();assert.equal(h.nodes.length,2);
@@ -150,4 +150,9 @@ test('rail Clients opens the directory directly with all three sections and no i
 });
 test('Contacts and Groups tabs switch the directory view and rail Clients returns to Client List',async()=>{
  const h=studioFixture({projects:[]});h.navigate('clients');await h.activate();await h.click(null,{usContext:'contacts'});assert.equal(h.engineCalls.render.at(-1).clientView,'contacts');await h.click(null,{usContext:'groups'});assert.equal(h.engineCalls.render.at(-1).clientView,'groups');await h.click(null,{usContext:'unknown'});assert.equal(h.engineCalls.render.at(-1).clientView,'groups');await h.click(null,{usNav:'clients'});assert.equal(h.engineCalls.render.at(-1).clientView,'list');assert.doesNotMatch(h.html(),/us-clients-drawer/);h.dispose();
+});
+
+
+test('an authoritative empty client index hides legacy identity after deletion while preserving project cover and stored metadata',async()=>{
+ const data={category:'project_profile',client_id:C,client_name:'Deleted Legacy Household',client_email:'deleted@example.invalid',client_group:'Former label',cover_url:'https://example.invalid/legacy-cover.jpg',custom:{keep:true}};const h=studioFixture({profilesById:{[P2]:[{id:UUID(44),project_id:P2,kind:'update',updated_at:'2026-12-01T00:00:00Z',data}]},respond:()=>({links:[],capabilities:{manage:true}})});await h.activate();assert.doesNotMatch(h.html(),/Deleted Legacy Household|deleted@example.invalid|Former label/);assert.match(h.html(),/legacy-cover\.jpg/);assert.ok(h.profiles.includes(P2));assert.equal(data.client_name,'Deleted Legacy Household');assert.deepEqual(data.custom,{keep:true});h.dispose();
 });
