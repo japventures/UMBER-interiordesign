@@ -188,7 +188,7 @@ window.UMBERPortal=(()=>{
 
  // The studio shell uses the same authenticated project service as the existing portal.
  // It never receives tokens and is removed, with its in-memory cache, in client preview.
- const WORKSPACE_RELEASE='project-mail-20261206';
+ const WORKSPACE_RELEASE='settings-sections-20261206';
  let studioEnginePromise=null,studioEngineFailed=false,studioPresentationRequest=null;
  function ensureStudioEngine(){
   if(!state.user||!teamView()||mfa.required||state.deniedAdmin||route()==='/portal/reset'||window.UMBERStudioWorkspace||studioEnginePromise||studioEngineFailed)return;

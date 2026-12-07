@@ -329,3 +329,7 @@
 .us-mail-mention-empty{margin:0!important;padding:8px;color:#7a837d;font:400 11px/1.5 Arial,Helvetica,sans-serif}
 .us-mail-wall.is-chat .us-mail-chat-status{margin:8px 0!important;font:400 11px/1.5 Arial,Helvetica,sans-serif;overflow-wrap:anywhere}
 .us-mail-wall.is-chat .us-mail-chat-status>button{min-height:28px;margin-left:6px;padding:4px 8px;font-size:11px}
+
+/* Align the Inbox and its sticky actions with the top of their panels. */
+.us-content-inbox .us-google-inbox>.us-google-reader{padding-top:0}
+.us-content-inbox .us-mail-reader-toolbar{margin-top:0}
