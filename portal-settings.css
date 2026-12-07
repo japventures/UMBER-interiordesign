@@ -1,0 +1,168 @@
+/* Functional settings workspace. Keep these rules scoped to its own panels. */
+.us-admin-settings,
+.us-security-settings{
+ display:grid;
+ align-content:start;
+ gap:20px;
+ min-width:0;
+ color:var(--us-ink,#39372f);
+ font-size:14px;
+ line-height:1.5;
+}
+.us-admin-settings *,
+.us-security-settings *{box-sizing:border-box}
+.us-admin-settings [hidden],
+.us-security-settings [hidden]{display:none!important}
+.us-admin-settings :is(h2,h3,h4,p),
+.us-security-settings :is(h2,h3,h4,p){margin:0}
+.us-admin-settings :is(h3,h4),
+.us-security-settings :is(h3,h4){font-size:16px;font-weight:500;line-height:1.4}
+.us-admin-settings :is(p,small),
+.us-security-settings :is(p,small){overflow-wrap:anywhere}
+.us-admin-settings :is(small,.us-as-meta),
+.us-security-settings .us-security-status{color:var(--us-muted,#686357);font-size:12px;line-height:1.5}
+.us-admin-settings .us-as-meta{display:block}
+.us-admin-settings :is(button,a,input,select,textarea,summary):focus-visible,
+.us-security-settings :is(button,a,input,select,textarea,summary):focus-visible{
+ outline:3px solid var(--us-umber-dark,#664a37);
+ outline-offset:3px;
+}
+.us-admin-settings :is(button,input,select,textarea),
+.us-security-settings :is(button,input,select,textarea){font:inherit}
+.us-admin-settings button,
+.us-security-settings button{touch-action:manipulation}
+.us-admin-settings :is(button,input,select,textarea):disabled,
+.us-security-settings :is(button,input,select,textarea):disabled{cursor:default;opacity:.55}
+.us-admin-settings :is(.us-as-status,.us-as-error,.us-as-notice){
+ padding:12px 14px;
+ border:1px solid var(--us-line,#dedbd2);
+ border-radius:7px;
+ background:var(--us-paper,#f8f7f2);
+ font-size:13px;
+ line-height:1.55;
+ overflow-wrap:anywhere;
+}
+.us-admin-settings .us-as-error{border-color:#dfb7b1;background:#fff3f0;color:#813c33}
+.us-admin-settings .us-as-notice{border-color:#c9dbd0;background:#f0f7f2;color:#33574b}
+.us-admin-settings :is(.us-as-status,.us-as-error,.us-as-notice)>*+*{margin-top:8px}
+.us-admin-settings .us-as-form,
+.us-security-settings .us-security-form{display:grid;gap:18px;min-width:0}
+.us-admin-settings .us-as-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.us-admin-settings .us-as-grid>.us-as-full{grid-column:1/-1}
+.us-admin-settings label,
+.us-security-settings label{display:grid;gap:6px;min-width:0;color:var(--us-muted,#686357);font-size:13px;font-weight:400}
+.us-admin-settings .us-as-form :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea),
+.us-admin-settings .us-as-card :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea),
+.us-security-settings .us-security-form :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){
+ display:block;
+ width:100%;
+ min-width:0;
+ min-height:42px;
+ margin:0;
+ padding:9px 11px;
+ border:1px solid #bcb5a7;
+ border-radius:6px;
+ background:var(--us-white,#fff);
+ color:var(--us-ink,#39372f);
+ font-size:14px;
+ line-height:1.5;
+}
+.us-admin-settings :is(.us-as-form,.us-as-card) select,
+.us-security-settings .us-security-form select{padding-right:34px}
+.us-admin-settings :is(.us-as-form,.us-as-card) textarea,
+.us-security-settings .us-security-form textarea{min-height:96px;resize:vertical}
+.us-admin-settings .us-as-form input[readonly],
+.us-security-settings .us-security-form input[readonly]{background:var(--us-paper,#f8f7f2);color:var(--us-muted,#686357)}
+.us-admin-settings :is(input,textarea)::placeholder,
+.us-security-settings :is(input,textarea)::placeholder{color:#817d72;opacity:1}
+.us-admin-settings .us-as-actions,
+.us-admin-settings .us-as-inline,
+.us-admin-settings .us-as-row,
+.us-security-settings .us-security-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-width:0}
+.us-admin-settings .us-as-actions{padding-top:4px}
+.us-admin-settings :is(.us-as-inline,.us-as-row)>label{flex:1 1 180px}
+.us-admin-settings .us-as-row>:is(input,select,textarea){flex:1 1 150px;min-width:0}
+.us-admin-settings .us-as-actions :is(button,a),
+.us-admin-settings :is(.us-as-card,.us-as-form,.us-as-template,.us-as-table) :is(.up-primary,.up-secondary),
+.us-security-settings :is(.up-primary,.up-secondary){
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:7px;
+ min-height:42px;
+ padding:9px 13px;
+ border:1px solid #bdb5a7;
+ border-radius:6px;
+ background:var(--us-white,#fff);
+ color:var(--us-umber-dark,#664a37);
+ font-size:14px;
+ line-height:1.4;
+ text-align:center;
+ text-decoration:none;
+ cursor:pointer;
+}
+.us-admin-settings .up-primary,
+.us-security-settings .up-primary{border-color:var(--us-umber,#8c674e);background:var(--us-umber,#8c674e);color:#fff}
+.us-admin-settings .is-danger{border-color:#d8b3aa!important;background:#fff!important;color:#913d32!important}
+.us-admin-settings .us-as-card,
+.us-security-settings .us-security-card{
+ display:grid;
+ align-content:start;
+ gap:16px;
+ min-width:0;
+ padding:20px;
+ border:1px solid var(--us-line,#dedbd2);
+ border-radius:8px;
+ background:var(--us-white,#fff);
+}
+.us-admin-settings .us-as-card>header,
+.us-admin-settings .us-as-template>header,
+.us-admin-settings .us-as-stage>header,
+.us-security-settings .us-security-card>header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;width:auto;height:auto;min-height:0;margin:0;padding:0;background:transparent;border:0}
+.us-admin-settings .us-as-badge{display:inline-flex;align-items:center;min-height:24px;padding:3px 8px;border:1px solid var(--us-line,#dedbd2);border-radius:20px;background:var(--us-paper,#f8f7f2);color:var(--us-muted,#686357);font-size:12px;line-height:1.3;white-space:nowrap}
+.us-admin-settings .us-as-table-wrap{min-width:0;max-width:100%;overflow-x:auto;border:1px solid var(--us-line,#dedbd2);border-radius:7px}
+.us-admin-settings .us-as-table{width:100%;min-width:640px;margin:0;border-collapse:collapse;border-spacing:0;font-size:13px;line-height:1.5;text-align:left}
+.us-admin-settings .us-as-table :is(th,td){padding:12px 14px;border:0;border-bottom:1px solid var(--us-line,#dedbd2);vertical-align:top;text-align:left;overflow-wrap:anywhere}
+.us-admin-settings .us-as-table th{background:var(--us-paper,#f8f7f2);color:var(--us-muted,#686357);font-size:12px;font-weight:500}
+.us-admin-settings .us-as-table tbody tr:last-child td{border-bottom:0}
+.us-admin-settings .us-as-table :is(.us-as-inline,.us-as-actions){gap:7px;padding-top:0}
+.us-admin-settings .us-as-table :is(.up-primary,.up-secondary){padding:7px 10px;font-size:13px}
+.us-admin-settings .us-as-template{display:grid;gap:16px;min-width:0;padding:18px;border:1px solid var(--us-line,#dedbd2);border-radius:8px;background:var(--us-white,#fff)}
+.us-admin-settings .us-as-stage{display:grid;gap:14px;min-width:0;padding:16px;border:1px solid var(--us-line,#dedbd2);border-radius:7px;background:var(--us-paper,#f8f7f2)}
+.us-admin-settings .us-as-item{display:grid;gap:10px;min-width:0;padding:12px;border:1px solid var(--us-line,#dedbd2);border-radius:6px;background:var(--us-white,#fff)}
+.us-admin-settings .us-as-reorder{display:flex;align-items:center;flex:0 0 auto;gap:6px}
+.us-admin-settings .us-as-reorder button{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;margin:0;padding:7px;border:1px solid #bdb5a7;border-radius:6px;background:#fff;color:var(--us-umber-dark,#664a37);font-size:14px;line-height:1.3}
+.us-admin-settings fieldset{display:grid;gap:12px;min-width:0;margin:0;padding:16px;border:1px solid var(--us-line,#dedbd2);border-radius:7px}
+.us-admin-settings legend{padding:0 6px;color:var(--us-ink,#39372f);font-size:14px;font-weight:500}
+.us-admin-settings .us-as-check{display:flex;align-items:flex-start;gap:9px;color:var(--us-ink,#39372f);font-size:14px;line-height:1.5}
+.us-admin-settings .us-as-check :is(input[type="checkbox"],input[type="radio"]){flex:none;width:18px;height:18px;min-height:0;margin:2px 0 0;padding:0;accent-color:var(--us-umber,#8c674e)}
+.us-admin-settings .us-as-check>span{min-width:0}
+.us-admin-settings .us-as-check small{display:block;margin-top:3px;color:var(--us-muted,#686357);font-size:12px}
+.us-security-settings .us-security-factors{display:grid;gap:10px;min-width:0;margin:0;padding:0;list-style:none}
+.us-security-settings .us-security-factor{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;min-width:0;padding:12px;border:1px solid var(--us-line,#dedbd2);border-radius:6px;background:var(--us-paper,#f8f7f2)}
+.us-security-settings .us-security-factor>div{min-width:0}
+.us-security-settings .us-security-status{display:block;overflow-wrap:anywhere}
+.us-security-settings .us-security-qr{display:block;width:180px;height:180px;max-width:100%;object-fit:contain;background:#fff;border:1px solid var(--us-line,#dedbd2);border-radius:6px}
+.us-security-settings .us-security-secret{max-width:100%;padding:10px 12px;border:1px solid var(--us-line,#dedbd2);border-radius:6px;background:var(--us-paper,#f8f7f2);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;line-height:1.6;overflow-wrap:anywhere;word-break:break-word;white-space:normal;user-select:all}
+@media(max-width:900px){
+ .us-admin-settings .us-as-grid{grid-template-columns:minmax(0,1fr)}
+ .us-admin-settings .us-as-card,
+ .us-security-settings .us-security-card{padding:17px}
+}
+@media(max-width:600px){
+ .us-admin-settings,
+ .us-security-settings{gap:16px}
+ .us-admin-settings :is(.us-as-actions,.us-as-inline,.us-as-row){align-items:stretch;flex-direction:column}
+ .us-admin-settings :is(.us-as-inline,.us-as-row)>label,
+ .us-admin-settings .us-as-row>:is(input,select,textarea){flex:0 1 auto;width:100%}
+ .us-admin-settings .us-as-actions :is(button,a){width:100%}
+ .us-admin-settings :is(.us-as-card,.us-as-template){padding:14px}
+ .us-admin-settings .us-as-stage{padding:12px}
+ .us-admin-settings .us-as-item{padding:10px}
+ .us-admin-settings .us-as-reorder{align-self:flex-start;flex-direction:row}
+ .us-admin-settings .us-as-table :is(.us-as-inline,.us-as-actions){align-items:flex-start}
+ .us-security-settings .us-security-card{padding:14px}
+ .us-security-settings .us-security-factor{align-items:flex-start}
+ .us-security-settings .us-security-actions{width:100%}
+ .us-security-settings .us-security-actions :is(button,a){flex:1 1 130px}
+}

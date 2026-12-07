@@ -333,3 +333,17 @@
 /* Align the Inbox and its sticky actions with the top of their panels. */
 .us-content-inbox .us-google-inbox>.us-google-reader{padding-top:0}
 .us-content-inbox .us-mail-reader-toolbar{margin-top:0}
+
+/* Personal connections use one clear card per service inside Settings. */
+.us-settings-panel .us-google-connections.is-compact{margin:0;padding:0;border:0;background:transparent}
+.us-settings-panel .us-google-connection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
+.us-settings-panel .us-google-connection{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px;min-width:0;padding:20px;border:1px solid #e0e5df;border-radius:10px;background:#fbfcf9}
+.us-settings-panel .us-google-connection>strong{font-size:16px;line-height:1.4}
+.us-settings-panel .us-google-connection>span:not(.us-google-badge){max-width:100%;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.us-settings-panel .us-google-connection>.us-google-badge{padding:4px 10px;font-size:11px}
+.us-settings-panel .us-google-connection>button{margin-top:auto;min-height:40px}
+.us-settings-panel .us-google-connections>.us-google-inline-actions{align-items:flex-start;margin-top:22px;padding-top:20px;border-top:1px solid #e4e5dc;gap:14px 20px}
+.us-settings-panel .us-google-connections>.us-google-inline-actions>small{flex:1 1 250px;max-width:560px;font-size:12px;line-height:1.7}
+.us-settings-panel .us-settings-shortcuts{padding-top:4px;gap:12px}
+@media(max-width:1000px){.us-settings-panel .us-google-connection-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.us-settings-panel .us-google-connection{padding:16px}.us-settings-panel .us-google-connections>.us-google-inline-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.us-settings-panel .us-google-connections>.us-google-inline-actions>button{justify-self:start}}
