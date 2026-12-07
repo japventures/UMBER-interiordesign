@@ -19,7 +19,7 @@ function loaderFixture({user=true,team=true,mfa=false,denied=false,route='/admin
  const nodes=[],state={user:user?{id:A}:null,deniedAdmin:denied},window={UMBERClientsWorkspace:loaded?{}:undefined};let draws=0;
  const document={baseURI:'https://example.invalid/es/portal/',createElement:dom?type=>({type}):undefined,head:{appendChild(node){nodes.push(node);}}};
  const code="let clientsEnginePromise=null,clientsEngineFailed=false;"+portalSource.slice(a,b)+";return {ensure:ensureClientsEngine,failed:()=>clientsEngineFailed};";
- const api=new Function('state','teamView','mfa','route','window','document','URL','WORKSPACE_RELEASE','draw',code)(state,()=>team,{required:mfa},()=>route,window,document,URL,'inbox-undo-20261207',()=>draws++);
+ const api=new Function('state','teamView','mfa','route','window','document','URL','WORKSPACE_RELEASE','draw',code)(state,()=>team,{required:mfa},()=>route,window,document,URL,'clients-directory-20261207',()=>draws++);
  return {api,nodes,window,draws:()=>draws};
 }
 function profileFixture({oldData,respond,team=true,ready=true}={}){
@@ -36,8 +36,8 @@ function link(project_id,clientId,name,email='shared@example.invalid'){
 }
 function studioFixture({projects=[{id:P,name:'Project one',location:'Here',status:'active'},{id:P2,name:'Project two',location:'There',status:'active'},{id:P3,name:'Project three',location:'Elsewhere',status:'active'}],respond,engine=true}={}){
  const listeners=new Map(),mount={},dialogNode={dataset:{},addEventListener(){},close(){},querySelector(){return null;},contains(){return false;}};
- const calls=[],profiles=[],details=[],engineCalls={render:[],activate:[],dispose:0,open:[]};let owner=A,allowed=true,contextEpoch=0,ctx,html='',respondFn=respond;
- const clients=engine?{render(context){engineCalls.render.push(context);return '<p data-normalized-clients>Normalized client directory</p>';},activate(context){engineCalls.activate.push(context);},dispose(){engineCalls.dispose++;engineCalls.pending=false;},openClient(context,id){engineCalls.open.push({context,id});}}:undefined;
+ const calls=[],profiles=[],details=[],engineCalls={render:[],activate:[],dispose:0,open:[],directory:[]};let owner=A,allowed=true,contextEpoch=0,ctx,html='',respondFn=respond;
+ const clients=engine?{render(context){engineCalls.render.push(context);return '<p data-normalized-clients>Normalized client directory</p>';},activate(context){engineCalls.activate.push(context);},dispose(){engineCalls.dispose++;engineCalls.pending=false;},openClient(context,id){engineCalls.open.push({context,id});},openDirectory(context){engineCalls.directory.push(context);}}:undefined;
  const sandbox={window:{UMBERClientsWorkspace:clients},URL,AbortController,Intl,Date,document:{activeElement:null,querySelector(){return null;},querySelectorAll(){return [];},getElementById(id){return id==='up-dialog'?dialogNode:null;},addEventListener(type,fn){if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn);}}};
  vm.runInNewContext(studioSource,sandbox,{filename:'portal-studio.js'});
  const module=sandbox.window.UMBERStudioWorkspace;
@@ -46,12 +46,12 @@ function studioFixture({projects=[{id:P,name:'Project one',location:'Here',statu
   return {user:{id:owner,email:'staff@example.invalid'},mode:'live',lang:'en',base:'',valid:()=>allowed&&owner===captured&&contextEpoch===capturedEpoch,projects,selected:projects[0]?.id||null,entries:[],comments:[],decisions:[],members:[],redraw(){html=module.render(ctx);},ensureClients(){},clientsRequest:async(body,options)=>{calls.push({owner:captured,body:plain(body),options});return respondFn?respondFn(body,options,captured):{links:[],capabilities:{manage:true}};},api:{projectProfile:async id=>{profiles.push(id);return {entries:[]};},projectData:async id=>{details.push(id);return {entries:[],comments:[],decisions:[],members:[]};}},renderProject:()=>'<p>Project body</p>',dialog(title,body){dialogNode.title=title;dialogNode.body=body;},openProject:async()=>{}};
  }
  ctx=context();html=module.render(ctx);
- return {module,calls,profiles,details,engineCalls,dialogNode,get ctx(){return ctx;},html:()=>html,render(){html=module.render(ctx);return html;},async activate(){module.activate(ctx);await settle();},navigate(page,tab){module.navigate(page,tab);return this.render();},setResponse(fn){respondFn=fn;},owner(value){owner=value;contextEpoch++;ctx=context();return this.render();},epoch(){contextEpoch++;ctx=context();return this.render();},invalidate(){allowed=false;},async click(action){const node={dataset:{usAction:action},closest(selector){return selector==='button'?this:selector==='#umber-portal'?mount:null;},matches(){return false;}};for(const fn of listeners.get('click')||[])await fn({target:node,preventDefault(){}});await settle();},dispose(){module.dispose();}};
+ return {module,calls,profiles,details,engineCalls,dialogNode,get ctx(){return ctx;},html:()=>html,render(){html=module.render(ctx);return html;},async activate(){module.activate(ctx);await settle();},navigate(page,tab){module.navigate(page,tab);return this.render();},setResponse(fn){respondFn=fn;},owner(value){owner=value;contextEpoch++;ctx=context();return this.render();},epoch(){contextEpoch++;ctx=context();return this.render();},invalidate(){allowed=false;},async click(action,extra={}){const node={dataset:{usAction:action,...extra},closest(selector){return selector==='button'?this:selector==='#umber-portal'?mount:null;},matches(){return false;}};for(const fn of listeners.get('click')||[])await fn({target:node,preventDefault(){}});await settle();},dispose(){module.dispose();}};
 }
 
 test('Clients loader waits for authorized staff MFA access and loads only its own versioned public assets once',async()=>{
  for(const options of [{user:false},{team:false},{mfa:true},{denied:true},{route:'/portal/reset'},{loaded:true},{dom:false}]){const h=loaderFixture(options);h.api.ensure();assert.equal(h.nodes.length,0);}
- const h=loaderFixture();h.api.ensure();h.api.ensure();assert.equal(h.nodes.length,2);assert.ok(h.nodes[0].href.endsWith('/portal-clients.css?v=inbox-undo-20261207'));assert.ok(h.nodes[1].src.endsWith('/portal-clients.js?v=inbox-undo-20261207'));h.window.UMBERClientsWorkspace={};h.nodes[1].onload();await settle();assert.equal(h.draws(),1);assert.equal(h.api.failed(),false);
+ const h=loaderFixture();h.api.ensure();h.api.ensure();assert.equal(h.nodes.length,2);assert.ok(h.nodes[0].href.endsWith('/portal-clients.css?v=clients-directory-20261207'));assert.ok(h.nodes[1].src.endsWith('/portal-clients.js?v=clients-directory-20261207'));h.window.UMBERClientsWorkspace={};h.nodes[1].onload();await settle();assert.equal(h.draws(),1);assert.equal(h.api.failed(),false);
 });
 test('Clients loader failure is explicit without repeatedly injecting assets',async()=>{
  const h=loaderFixture();h.api.ensure();h.nodes[1].onerror();await settle();assert.equal(h.api.failed(),true);h.api.ensure();assert.equal(h.nodes.length,2);
@@ -142,4 +142,12 @@ test('The fallback project submit does not fabricate a legacy client profile fro
  const deps={data,state,sample,teamView:()=>true,hasFeature:()=>true,studioProjectFlow:phases,projectFlow:phases,document:{getElementById(){return {close(){}};}},loadProject:async id=>{state.selected=id;},studioSaveProfile:async()=>{profiles++;},studio:()=>({navigate(){}}),draw(){},t:(es,en)=>en,api:()=>({}),write:async value=>value};
  await new Function(...Object.keys(deps),"return async function(){const type='project';"+line+"};")(...Object.values(deps))();
  assert.equal(state.projects.length,1);assert.equal(state.selected,P3);assert.equal(profiles,0);assert.equal(sample.entries.length,1);assert.equal(sample.entries[0].kind,'stage');
+});
+
+
+test('rail Clients opens the directory directly with all three sections and no intermediate dialog',async()=>{
+ const h=studioFixture({projects:[]});await h.activate();await h.click(null,{usNav:'clients'});assert.match(h.html(),/Normalized client directory/);assert.match(h.html(),/Client List/);assert.match(h.html(),/Contact List/);assert.match(h.html(),/Client Groups/);assert.doesNotMatch(h.html(),/us-clients-drawer|class="us-backdrop"|aria-controls="us-clients/);assert.equal(h.engineCalls.directory.length,1);assert.equal(h.engineCalls.directory[0].clientView,'list');await h.click(null,{usNav:'clients'});assert.match(h.html(),/Normalized client directory/);assert.equal(h.engineCalls.directory.length,2);h.dispose();
+});
+test('Contacts and Groups tabs switch the directory view and rail Clients returns to Client List',async()=>{
+ const h=studioFixture({projects:[]});h.navigate('clients');await h.activate();await h.click(null,{usContext:'contacts'});assert.equal(h.engineCalls.render.at(-1).clientView,'contacts');await h.click(null,{usContext:'groups'});assert.equal(h.engineCalls.render.at(-1).clientView,'groups');await h.click(null,{usContext:'unknown'});assert.equal(h.engineCalls.render.at(-1).clientView,'groups');await h.click(null,{usNav:'clients'});assert.equal(h.engineCalls.render.at(-1).clientView,'list');assert.doesNotMatch(h.html(),/us-clients-drawer/);h.dispose();
 });

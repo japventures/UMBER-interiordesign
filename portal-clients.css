@@ -37,3 +37,6 @@
 .uc-workspace .uc-notice{border-color:#c8dacc;background:#edf4ed;color:#3b5c47}
 .uc-workspace .uc-saving{font-size:13px;color:#6d6557}
 @media(max-width:700px){.uc-workspace :is(.uc-toolbar,.uc-detail-header){align-items:stretch;flex-direction:column}.uc-workspace .uc-search{display:grid;grid-template-columns:minmax(0,1fr)}.uc-workspace :is(.uc-form-card,.uc-section){padding:17px}.uc-workspace .uc-actions>button{flex:1 1 auto}.uc-workspace .uc-projects>article{align-items:flex-start;flex-wrap:wrap}}
+
+.uc-workspace .uc-options-search{padding-bottom:14px;border-bottom:1px solid #dedbd2}
+.uc-workspace .uc-group-table table{min-width:420px}
