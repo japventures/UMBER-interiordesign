@@ -19,7 +19,7 @@ function loaderFixture({user=true,team=true,mfa=false,denied=false,route='/admin
  const nodes=[],state={user:user?{id:A}:null,deniedAdmin:denied},window={UMBERClientsWorkspace:loaded?{}:undefined};let draws=0;
  const document={baseURI:'https://example.invalid/es/portal/',createElement:dom?type=>({type}):undefined,head:{appendChild(node){nodes.push(node);}}};
  const code="let clientsEnginePromise=null,clientsEngineFailed=false;"+portalSource.slice(a,b)+";return {ensure:ensureClientsEngine,failed:()=>clientsEngineFailed};";
- const api=new Function('state','teamView','mfa','route','window','document','URL','WORKSPACE_RELEASE','draw',code)(state,()=>team,{required:mfa},()=>route,window,document,URL,'clients-contacts-20261207',()=>draws++);
+ const api=new Function('state','teamView','mfa','route','window','document','URL','WORKSPACE_RELEASE','draw',code)(state,()=>team,{required:mfa},()=>route,window,document,URL,'inbox-undo-20261207',()=>draws++);
  return {api,nodes,window,draws:()=>draws};
 }
 function profileFixture({oldData,respond,team=true,ready=true}={}){
@@ -51,7 +51,7 @@ function studioFixture({projects=[{id:P,name:'Project one',location:'Here',statu
 
 test('Clients loader waits for authorized staff MFA access and loads only its own versioned public assets once',async()=>{
  for(const options of [{user:false},{team:false},{mfa:true},{denied:true},{route:'/portal/reset'},{loaded:true},{dom:false}]){const h=loaderFixture(options);h.api.ensure();assert.equal(h.nodes.length,0);}
- const h=loaderFixture();h.api.ensure();h.api.ensure();assert.equal(h.nodes.length,2);assert.ok(h.nodes[0].href.endsWith('/portal-clients.css?v=clients-contacts-20261207'));assert.ok(h.nodes[1].src.endsWith('/portal-clients.js?v=clients-contacts-20261207'));h.window.UMBERClientsWorkspace={};h.nodes[1].onload();await settle();assert.equal(h.draws(),1);assert.equal(h.api.failed(),false);
+ const h=loaderFixture();h.api.ensure();h.api.ensure();assert.equal(h.nodes.length,2);assert.ok(h.nodes[0].href.endsWith('/portal-clients.css?v=inbox-undo-20261207'));assert.ok(h.nodes[1].src.endsWith('/portal-clients.js?v=inbox-undo-20261207'));h.window.UMBERClientsWorkspace={};h.nodes[1].onload();await settle();assert.equal(h.draws(),1);assert.equal(h.api.failed(),false);
 });
 test('Clients loader failure is explicit without repeatedly injecting assets',async()=>{
  const h=loaderFixture();h.api.ensure();h.nodes[1].onerror();await settle();assert.equal(h.api.failed(),true);h.api.ensure();assert.equal(h.nodes.length,2);

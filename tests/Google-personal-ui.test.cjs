@@ -28,7 +28,9 @@ function harness({surface='inbox',mode='live',routes={},status=configured(),coll
  disconnect:()=>({ok:true,disconnected:true,google_revocation_confirmed:true}),
  begin:()=>({authorization_url:'https://accounts.google.com/o/oauth2/v2/auth?state=synthetic'})
  };
- const c={window:{location:{assign(url){redirects.push(url);}}},document,URL,AbortController,Intl,Date,crypto:{randomUUID(){return '00000000-0000-4000-8000-'+String(++sequence).padStart(12,'0');}},FormData:class{constructor(form){this.values=form.values;}entries(){return Object.entries(this.values).flatMap(([key,value])=>Array.isArray(value)?value.map(item=>[key,item]):[[key,value]]);}}};
+ const clock={now:Date.now(),next:0,timers:new Map()};const fakeSetTimeout=(fn,delay)=>{const id=++clock.next;clock.timers.set(id,{at:clock.now+delay,fn});return id;},fakeClearTimeout=id=>clock.timers.delete(id);
+ class FixtureDate extends Date{constructor(...args){super(...(args.length?args:[clock.now]));}static now(){return clock.now;}}
+ const c={setTimeout:fakeSetTimeout,clearTimeout:fakeClearTimeout,window:{location:{assign(url){redirects.push(url);}}},document,URL,AbortController,Intl,Date:FixtureDate,crypto:{randomUUID(){return '00000000-0000-4000-8000-'+String(++sequence).padStart(12,'0');}},FormData:class{constructor(form){this.values=form.values;}entries(){return Object.entries(this.values).flatMap(([key,value])=>Array.isArray(value)?value.map(item=>[key,item]):[[key,value]]);}}};
  vm.runInNewContext(source,c,{filename:'portal-google.js'});const module=c.window.UMBERGoogleWorkspace;
  ctx={user:{id:'staff-ana',email:'ana@example.invalid'},mode,lang:'en',valid:()=>live,redraw(){mount.innerHTML=surface==='inbox'?module.renderInbox(ctx):surface==='calendar'?module.renderCalendarStatus(ctx):module.renderConnections(ctx);renderNoteDom();module.activate(ctx);},dialog(title,html){dialog.html=html;dialogs.push({title,html});},async googleRequest(body,options){calls.push({body:clone(body),signal:options?.signal});const fn=routes[body.action]||defaults[body.action];if(!fn)throw Error('UNEXPECTED_ACTION');const result=await fn(body,options);return clone(result);}};
 
@@ -62,7 +64,7 @@ function harness({surface='inbox',mode='live',routes={},status=configured(),coll
  caret(caret){noteDom.field.selectionStart=noteDom.field.selectionEnd=caret;return dispatch('keyup',noteDom.field,{key:'ArrowLeft'});},
  setUser(id){ctx={...ctx,user:{id,email:'second@example.invalid'}};ctx.redraw();},
  setContext(next){ctx={...ctx,...next};ctx.redraw();},
- setSurface(value){surface=value;ctx.redraw();},invalidate(){live=false;module.dispose();}
+ setSurface(value){surface=value;ctx.redraw();},async advance(ms){const target=clock.now+ms;for(;;){const due=[...clock.timers].filter(([,t])=>t.at<=target).sort((a,b)=>a[1].at-b[1].at)[0];if(!due)break;clock.now=due[1].at;clock.timers.delete(due[0]);due[1].fn();}clock.now=target;await settle();},clock,invalidate(){live=false;module.dispose();}
  };
  return h;
 }
@@ -227,7 +229,7 @@ test('An owner without Gmail can open Shared conversations and revoke participan
 
 // Gmail mailbox actions use synthetic provider state; no live network is available.
 const modifyStatus=()=>{const s=configured();s.capabilities.gmail_modify=true;return s;};
-const actionReply=(body,flags={})=>({ok:true,thread_id:body.thread_id,operation:body.operation,unread:body.operation!=='mark_read',in_inbox:!['archive','restore'].includes(body.operation),trashed:body.operation==='trash',...flags});
+const actionReply=(body,flags={})=>({ok:true,thread_id:body.thread_id,operation:body.operation,unread:body.operation!=='mark_read',in_inbox:!['archive','restore'].includes(body.operation),trashed:body.operation==='trash',...(['archive','trash'].includes(body.operation)?{undo:{token:'v1.'+body.idempotency_key.replace(/-/g,'')+'.fixture',expires_at:new Date(Date.now()+60000).toISOString()}}:{}),...flags});
 function actionHarness({routes={},...options}={}){
  return harness({status:modifyStatus(),...options,routes:{
   gmail_list:()=>({threads:[{id:'t1',subject:'First message',from:'First <first@example.invalid>',snippet:'First snippet',unread:true,in_inbox:true,trashed:false},{id:'t2',subject:'Second message',from:'Second <second@example.invalid>',snippet:'Second snippet',unread:false,in_inbox:true,trashed:false}],next_page_token:null}),
@@ -491,4 +493,27 @@ test('returning to Inbox after a definite failure on another surface refreshes i
  let reject,reload,reads=0;const rows=[{id:'t1',subject:'First',unread:true,in_inbox:true,trashed:false},{id:'t2',subject:'Second',in_inbox:true,trashed:false}];
  const h=actionHarness({routes:{gmail_list:()=>++reads===1?{threads:rows,next_page_token:null}:new Promise(resolve=>{reload=()=>resolve({threads:rows,next_page_token:null});}),gmail_thread_action:()=>new Promise((_,no)=>{reject=no;})}});await h.ready();await h.thread('t1');const pending=h.click('mail-archive');await tick();assert.doesNotMatch(h.html(),/data-us-google-thread="t1"/);h.setSurface('connections');reject(Object.assign(Error('INVALID_REQUEST'),{code:'INVALID_REQUEST',status:400}));await pending;assert.equal(reads,1);
  h.setSurface('inbox');await tick();assert.equal(reads,2);assert.doesNotMatch(h.html(),/data-us-google-thread="t1"|BODY_t1/);reload();await settle();assert.equal((h.html().match(/data-us-google-thread="t1"/g)||[]).length,1);assert.match(h.html(),/data-us-google-thread="t2"/);assert.doesNotMatch(h.html(),/BODY_t1|Archived:|Result awaiting confirmation/);assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,1);h.invalidate();
+});
+
+const undoReply=(original_operation='archive',flags={})=>({ok:true,thread_id:'t1',operation:'undo',original_operation,unread:true,in_inbox:true,trashed:false,...flags});
+test('Undo appears immediately in a fixed accessible toast while its opaque receipt stays out of the DOM',async()=>{
+ let release;const h=actionHarness({routes:{gmail_thread_action:body=>new Promise(resolve=>{release=()=>resolve(actionReply(body));})}});await h.ready();h.setContext({lang:'es'});await h.thread('t1');const original=h.click('mail-archive');await tick();assert.match(h.html(),/class="us-mail-undo-toast" role="status" aria-live="polite"/);assert.match(h.html(),/Archivando correo…/);assert.match(h.html(),/data-us-google-action="mail-undo" >Deshacer/);release();await original;assert.match(h.html(),/Correo archivado/);assert.doesNotMatch(h.html(),/v1\.[A-Za-z0-9_-]+\./);
+ const css=fs.readFileSync(path.join(__dirname,'..','portal-google.css'),'utf8'),block=css.match(/\.us-shell \.us-mail-undo-toast\{([\s\S]*?)\}/)?.[1]||'';assert.match(block,/position:fixed/);assert.match(block,/width:max-content/);h.invalidate();assert.equal(h.clock.timers.size,0);
+});
+test('Undo refreshes the current mailbox and updates flags only on an unchanged original reader in All mail',async()=>{
+ let undone=false;const h=actionHarness({routes:{gmail_list:()=>({threads:[{id:'t1',subject:'First message',unread:!undone,in_inbox:true,trashed:false},{id:'t2',subject:'Second',unread:false,in_inbox:true,trashed:false}],next_page_token:null}),gmail_undo_thread_action:()=>{undone=true;return undoReply('archive',{unread:false});}}});await h.ready();await h.folder('all');await h.thread('t1');await h.click('mail-archive');assert.match(h.html(),/BODY_t1/);await h.click('mail-undo');assert.match(h.html(),/BODY_t1/);assert.match(h.html(),/data-us-google-action="mail-mark-unread"/);assert.doesNotMatch(h.html(),/class="us-mail-undo-toast"/);assert.equal(h.calls.filter(c=>c.body.action==='gmail_undo_thread_action').length,1);assert.equal(h.calls.filter(c=>c.body.action==='gmail_list').at(-1).body.folder,'all');h.invalidate();
+});
+test('a definite Undo conflict remains visible without retrying or incorrectly blocking all future mail actions',async()=>{
+ const h=actionHarness({routes:{gmail_undo_thread_action:()=>{throw Object.assign(Error('UNDO_CONFLICT'),{code:'UNDO_CONFLICT',status:409});}}});await h.ready();await h.thread('t1');await h.click('mail-archive');await h.click('mail-undo');assert.match(h.html(),/email changed and this action cannot be undone/);assert.doesNotMatch(h.html(),/Result awaiting confirmation|class="us-mail-undo-toast"/);await h.click('mail-undo');assert.equal(h.calls.filter(c=>c.body.action==='gmail_undo_thread_action').length,1);await h.thread('t2');await h.click('mail-mark-read');assert.equal(h.calls.filter(c=>c.body.action==='gmail_thread_action').length,2);h.invalidate();
+});
+test('disconnecting Google clears the active Undo receipt and all its expiry timers',async()=>{
+ const h=actionHarness();await h.ready();await h.thread('t1');await h.click('mail-archive');assert.match(h.html(),/data-us-google-action="mail-undo"/);assert.equal(h.clock.timers.size,1);await h.click('disconnect');await h.submit('disconnect',{confirmed:'on'});assert.equal(h.clock.timers.size,0);assert.doesNotMatch(h.html(),/data-us-google-action="mail-undo"/);await h.click('mail-undo');assert.equal(h.calls.filter(c=>c.body.action==='gmail_undo_thread_action').length,0);h.invalidate();
+});
+test('a too-large-thread preflight failure restores provisional removal without enabling a false Undo',async()=>{
+ const h=actionHarness({routes:{gmail_thread_action:()=>{throw Object.assign(Error('GMAIL_THREAD_TOO_LARGE'),{code:'GMAIL_THREAD_TOO_LARGE',status:413});}}});await h.ready();await h.thread('t1');await h.click('mail-archive');assert.match(h.html(),/data-us-google-thread="t1"/);assert.match(h.html(),/Unable to complete this Gmail action/);assert.doesNotMatch(h.html(),/Result awaiting confirmation|data-us-google-action="mail-undo"/);assert.equal(h.clock.timers.size,0);h.invalidate();
+});
+
+test('a queued Undo resumes once after an already-started internal comment finishes without retargeting either write',async()=>{
+ let forwardDone,commentDone;const h=actionHarness({routes:{gmail_thread_action:body=>new Promise(resolve=>{forwardDone=()=>resolve(actionReply(body));}),gmail_undo_thread_action:()=>undoReply('archive')},collaborationRoutes:{comment:body=>new Promise(resolve=>{commentDone=()=>resolve(discussionFixture({id:'d2',threadId:'t2',comments:[{id:'queued-comment',author_id:'staff-ana',author_name:'Ana',body:body.body,mentions:[]}]}));})}});
+ await h.ready();await h.thread('t1');const forward=h.click('mail-archive');await tick();await h.click('mail-undo');await h.thread('t2');await h.input('A separate internal note');const posting=h.key('Enter');await tick();assert.equal(h.collaborationCalls.filter(c=>c.body.action==='comment').length,1);forwardDone();await forward;assert.equal(h.calls.filter(c=>c.body.action==='gmail_undo_thread_action').length,0);commentDone();await posting;assert.equal(h.calls.filter(c=>c.body.action==='gmail_undo_thread_action').length,1);assert.match(h.html(),/BODY_t2/);assert.match(h.html(),/A separate internal note/);for(let i=0;i<3;i++)h.ctx.redraw();await settle();assert.equal(h.calls.filter(c=>c.body.action==='gmail_undo_thread_action').length,1);h.invalidate();
 });

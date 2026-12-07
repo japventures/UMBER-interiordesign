@@ -348,3 +348,21 @@
 .us-settings-panel .us-settings-shortcuts{padding-top:4px;gap:12px}
 @media(max-width:1000px){.us-settings-panel .us-google-connection-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.us-settings-panel .us-google-connection{padding:16px}.us-settings-panel .us-google-connections>.us-google-inline-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.us-settings-panel .us-google-connections>.us-google-inline-actions>button{justify-self:start}}
+
+/* The undo receipt remains in memory; this small toast never moves the inbox. */
+.us-shell .us-mail-undo-toast{
+ position:fixed;right:24px;bottom:24px;z-index:140;display:flex;align-items:center;gap:18px;
+ width:max-content;max-width:min(460px,calc(100vw - 32px));margin:0;padding:12px 16px;
+ border:1px solid #cbbda8;border-radius:9px;background:#fffdf8;color:#494234;
+ box-shadow:0 6px 24px rgba(40,32,20,.15);font:400 13px/1.45 Arial,Helvetica,sans-serif;
+}
+.us-mail-undo-toast>span{min-width:0;overflow-wrap:anywhere}
+.us-mail-undo-toast small{display:block;margin-top:3px;color:#746c5d;font-size:12px}
+.us-shell .us-mail-undo-toast button{
+ flex:none;min-height:36px;margin:0;padding:6px 8px;border:0;border-radius:4px;background:transparent;
+ color:#375a4d!important;font:600 13px/1.4 Arial,Helvetica,sans-serif!important;
+ text-decoration:underline;text-underline-offset:3px;cursor:pointer;
+}
+.us-shell .us-mail-undo-toast button:disabled{opacity:.5;cursor:default}
+.us-shell .us-mail-undo-toast button:focus-visible{outline:3px solid #8d7358;outline-offset:2px}
+@media(max-width:700px){.us-shell .us-mail-undo-toast{right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:calc(100vw - 32px)}}
