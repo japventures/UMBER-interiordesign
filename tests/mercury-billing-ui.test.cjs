@@ -93,3 +93,7 @@ test('owner or MFA epoch changes cancel account reads and reject old account sna
 test('a paginated invoice credential conflict purges already loaded bank balances as well as invoices',async()=>{
  const h=harness({initial:'Dashboard',route:body=>body.cursor?response([invoice({id:I2})],{connection_version:2}):response([invoice()],{next_cursor:C})});await h.ready();assert.match(h.html(),/Income fixture|UMBER-1042/);await h.click('more');assert.doesNotMatch(h.html(),/Income fixture|UMBER-1042|USD 12,345.67/);assert.match(h.html(),/connection changed or is unavailable/);h.invalidate();
 });
+
+test('a bounded Mercury read timeout displays its specific retry message without fake invoice data',async()=>{
+ for(const code of [false,true]){const h=harness({route:()=>Promise.reject(Object.assign(Error('ACCESS_CHECK_TIMEOUT'),code?{code:'ACCESS_CHECK_TIMEOUT'}:{}))});await h.ready();assert.match(h.html(),/The Mercury query took too long/);assert.doesNotMatch(h.html(),/UMBER-1042|1 invoices consulted|Unable to load Mercury invoices/);assert.equal(h.calls.length,1);h.invalidate();}
+});

@@ -258,8 +258,9 @@
 }
 .us-shell .us-mail-actions-permission>button:hover{background:#e9f0ff}
 .us-shell .us-mail-action-status{
- margin:0 0 12px!important;padding:8px 11px;border:1px solid #d8e3fa;border-radius:7px;
- background:#edf3ff;color:#2256b9;font:400 12px/1.5 Arial,Helvetica,sans-serif!important;
+ position:absolute!important;width:1px!important;height:1px!important;padding:0!important;
+ margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;
+ clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;
 }
 @media(max-width:1200px){
  .us-mail-reader-toolbar{margin:-16px -16px 16px;padding:8px 12px}

@@ -393,7 +393,7 @@ img.us-cover{display:block;width:100%;height:100%;object-fit:cover;object-positi
 .us-cover-placeholder>small{font-size:12px}
 .us-toolbar .us-search{position:relative;display:block}
 .us-toolbar .us-search>svg{position:absolute;left:13px;top:50%;width:20px;height:20px;transform:translateY(-50%);pointer-events:none;color:var(--us-muted,#686357)}
-.us-toolbar .us-search>input{padding-left:42px}
+.us-shell .us-toolbar .us-search>input[type="search"]{padding-left:44px}
 .us-data-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:11px 14px;margin:0 0 20px;border:1px solid var(--us-line,#dedbd2);border-radius:6px;background:#f2f0e8;font-size:14px;color:var(--us-muted,#686357)}
 .us-data-status>small{flex-basis:100%;font-size:12px}
 .us-drawer>.us-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
@@ -728,3 +728,5 @@ img.us-cover{display:block;width:100%;height:100%;object-fit:cover;object-positi
 .us-template-activity h3{margin:4px 0 8px;font-size:15px}
 .us-template-activity small{font-size:11px;color:#788073}
 @media(max-width:600px){.us-template-activity.is-child{margin-left:8px}}
+
+.us-project-client{display:grid;gap:10px;padding:16px;border:1px solid #dedfd6;border-radius:10px;margin-bottom:20px;background:#f9faf6}.us-project-client h3,.us-project-client p{margin:0}.us-project-client button{justify-self:start}.us-project-client small{color:#6b736a}

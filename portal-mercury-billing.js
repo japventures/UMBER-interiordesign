@@ -101,6 +101,7 @@ window.UMBERMercuryBilling=(()=>{
   }catch(e){if(!activeController.signal.aborted&&same(s)&&e?.name!=='AbortError'){
    if([401,403,409].includes(Number(e?.status))||/^(?:BILLING_NOT_CONFIGURED|BILLING_PROVIDER_NOT_CONNECTED|BILLING_PROVIDER_CREDENTIAL_REJECTED|BILLING_CREDENTIAL_CHANGED|BILLING_VERSION_CONFLICT)$/.test(e?.code||'')){fatalSnapshot(e);}
    else if(e?.code==='BILLING_NOT_CONFIGURED'||e?.code==='BILLING_PROVIDER_NOT_CONNECTED'){state.error=tr('Conecta Mercury desde Settings > Billing para consultar sus facturas.','Connect Mercury in Settings > Billing to view its invoices.');}
+   else if(e?.message==='ACCESS_CHECK_TIMEOUT'||e?.code==='ACCESS_CHECK_TIMEOUT')state.error=tr('La consulta de Mercury tardó demasiado. Vuelve a intentar con Actualizar.','The Mercury query took too long. Try again using Refresh.');
    else state.error=tr('No pudimos consultar las facturas de Mercury. Vuelve a intentar con Actualizar.','Unable to load Mercury invoices. Try again using Refresh.');
   }}finally{if(same(s)){state.loading=false;if(controller===activeController)controller=null;redraw();}}
  }
